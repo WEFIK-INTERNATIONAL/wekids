@@ -1,6 +1,3 @@
-<<<<<<< HEAD
-# wekids
-=======
 <p align="center">
   <img src="brand/wekids-logo.svg" alt="WeKids — A WEFIK Product" width="420">
 </p>
@@ -188,4 +185,3 @@ Grown-ups panel. The typefaces (Baloo 2, Baloo Da 2, Baloo Bhaijaan 2, Andika) a
 Open Font License.
 
 WeKids' own code, design and brand are © WEFIK. All rights reserved.
->>>>>>> 2372332 (feat: release WeKids 1.0.0, a WEFIK product)
