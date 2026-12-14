@@ -1,0 +1,2127 @@
+/* ============================================================
+   WeKids — a fridge door you can learn from. A WEFIK product.
+   Surface: cool brushed white. Magnets: six saturated tiles.
+   ============================================================ */
+
+:root {
+  /* Magnet colours — saturated but tuned, not raw primaries */
+  --m1: #E24A3F;   /* tomato   */
+  --m2: #F2A122;   /* marigold */
+  --m3: #34A05B;   /* grass    */
+  --m4: #2E6BD4;   /* cobalt   */
+  --m5: #8B4FCF;   /* grape    */
+  --m6: #12A0A0;   /* teal     */
+
+  /* Door + ink */
+  --door-hi: #F4F7FA;
+  --door-lo: #DDE4EC;
+  --ink: #21252C;
+  --ink-soft: #5A6472;
+  --hairline: rgba(33, 37, 44, 0.10);
+
+  --font-display: 'Baloo 2', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+  --font-letter: 'Andika', 'Comic Sans MS', 'Trebuchet MS', system-ui, sans-serif;
+  --font-emoji: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  /* Baloo Da 2 is the Bengali member of the same family as the display
+     face, drawn by the same hands — so ৭ next to 7 reads as one set of
+     numerals in two scripts, not as a system font pasted in beside a
+     designed one. Neither Baloo 2 nor Andika covers Bengali at all. */
+  --font-bangla: 'Baloo Da 2', 'Noto Sans Bengali', 'Kohinoor Bangla',
+    'Bangla MN', 'Nirmala UI', sans-serif;
+
+  /* Baloo Bhaijaan 2 is the Arabic member of the same family, for the
+     same reason: ٧ beside 7 should read as one set of numerals in two
+     scripts, not a system font pasted in beside a designed one. */
+  --font-arabic: 'Baloo Bhaijaan 2', 'Geeza Pro', 'Noto Naskh Arabic',
+    'Segoe UI', system-ui, sans-serif;
+
+  /* The drawn child. One skin tone, one shade under it for the bits
+     that overlap it and would otherwise vanish — ears against the
+     head, toes against the foot. */
+  --skin: #F0BF95;
+  --skin-2: #DFA274;
+  --hair: #4A342A;
+  --face-ink: #33261F;
+  --mouth: #C1554C;
+  --shorts: #3F7FC4;
+  --lit: #E24A3F;
+
+  --rail-h: 60px;
+  /* Room under the last row for the floating 🐢 🎤 buttons. */
+  --nav-h: 76px;
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  overscroll-behavior: none;
+}
+
+body {
+  font-family: var(--font-display);
+  color: var(--ink);
+  background: var(--door-lo);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  /* A child holds a magnet down rather than tapping it, and iOS reads
+     that as "select this text" or "save this image" and throws up a
+     grey callout over the board. Nothing here is meant to be selected
+     or dragged; the panel gets its text back below. */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Photographs are the other half of the same problem: a long press on
+   an <img> opens the share sheet, and a slow drag peels it off the
+   tile and carries it around. */
+img {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+/* The grown-up's panel is the one place with anything worth copying. */
+.panel { -webkit-user-select: text; user-select: text; }
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 3px solid var(--m4);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.is-hidden { display: none !important; }
+
+/* Flex/grid display values otherwise beat the hidden attribute. */
+[hidden] { display: none !important; }
+
+/* ---------- The door ---------------------------------------- */
+
+.app {
+  position: fixed;
+  inset: 0;
+  /* The sides of the safe area. Zero almost everywhere; in landscape on
+     an iPhone with a notch or a Dynamic Island it keeps the rail and the
+     tiles out from under it. The door still paints edge to edge. */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  display: flex;
+  flex-direction: column;
+  /* Hairline vertical brushing over a soft steel gradient.
+     Barely there — the magnets are the loud part. */
+  background-color: var(--door-hi);
+  background-image:
+    repeating-linear-gradient(90deg,
+      rgba(255, 255, 255, 0.28) 0 3px,
+      rgba(33, 37, 44, 0.008) 3px 7px),
+    linear-gradient(158deg, var(--door-hi) 0%, var(--door-lo) 58%, #EAEFF5 100%);
+  transition: background-color 0.45s ease;
+}
+
+/* Pick a colour and the door gets painted it, brushing and all.
+   Cheaper than a separate screen and it teaches the same thing. */
+.app.is-tinted {
+  background-color: var(--page);
+  background-image:
+    repeating-linear-gradient(90deg,
+      rgba(255, 255, 255, 0.13) 0 3px,
+      rgba(0, 0, 0, 0.02) 3px 7px);
+}
+
+.app.is-tinted .screen--colors .screen-hint { color: var(--page-ct); opacity: 0.82; }
+
+
+/* ---------- Top magnetic strip ------------------------------- */
+
+.rail {
+  flex: none;
+  height: calc(var(--rail-h) + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 14px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid var(--hairline);
+  background: linear-gradient(180deg, rgba(255,255,255,0.85), rgba(255,255,255,0.25));
+  backdrop-filter: blur(6px);
+}
+
+.score {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 15px 7px 12px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #FFCF52, var(--m2));
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -2px 0 rgba(140, 78, 0, 0.22),
+    0 2px 5px rgba(33, 37, 44, 0.18);
+  color: #40260A;
+}
+
+.score-star { font-size: 17px; line-height: 1; }
+.score-num  { font-weight: 800; font-size: 19px; line-height: 1; font-variant-numeric: tabular-nums; }
+.score-label { font-size: 12.5px; font-weight: 600; opacity: 0.72; }
+
+.score.is-bumped { animation: bump 0.45s var(--ease-pop); }
+@keyframes bump {
+  40% { transform: scale(1.18) rotate(-3deg); }
+  100% { transform: scale(1); }
+}
+
+.rail-actions { display: flex; gap: 8px; }
+
+.icon-btn {
+  /* 44 points: Apple's smallest comfortable target. */
+  width: 44px; height: 44px;
+  display: grid;
+  place-items: center;
+  font-size: 19px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 0 0 1px var(--hairline), 0 1px 3px rgba(33, 37, 44, 0.10);
+  transition: transform 0.12s var(--ease-pop);
+}
+.icon-btn:active { transform: scale(0.9); }
+.icon-btn .icon-off { display: none; }
+.icon-btn[aria-pressed="true"] .icon-on { display: none; }
+.icon-btn[aria-pressed="true"] .icon-off { display: block; }
+
+/* ---------- Scrolling door area ------------------------------ */
+
+.board {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 18px 16px calc(var(--nav-h) + 28px);
+}
+
+/* The switch and the line telling you what to tap share one band. They
+   used to be stacked, which cost a whole row of vertical space above
+   every grid, and the row was mostly empty — a switch is a few words
+   wide and a hint is one line. Side by side on anything with the width
+   for it; wrapped back into two rows on a phone, where they were both
+   full-width anyway. Icon-only buttons tighten the top row, letting
+   the hint breathe on its own line when needed. */
+.pics-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  margin-bottom: 10px;
+}
+
+.screen-hint {
+  margin: 2px 0 12px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+/* Inside the band it is one of two things on a line, not a paragraph
+   with room above and below it. Icon-only controls let the hint wrap
+   to its own line naturally without crushing the icons. */
+.pics-switch .screen-hint { margin: 0; flex-basis: 100%; }
+
+/* The third thing on that line: a pill, not a magnet. It is a control
+   a grown-up reaches for, so it sits back and lets the shelf below it
+   be the colourful part. Icon-only for a calmer toolbar. */
+.shuffle-btn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 10px;
+  border-radius: 999px;
+  font-size: 18px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: inset 0 0 0 1px var(--hairline), 0 1px 3px rgba(33, 37, 44, 0.12);
+  transition: transform 0.12s var(--ease-pop);
+}
+.shuffle-btn:active { transform: scale(0.93); }
+
+/* ---------- "What's that?" one-at-a-time mode -----------------
+   Same shelf, one big picture. Parent asks; a tap brings the next.
+   The grid stays in the DOM (just hidden) so Shuffle's order and
+   the seen-ticks survive a round-trip in and out.
+   ------------------------------------------------------------ */
+
+#screen-pictures.is-focus .showcase--pic,
+#screen-pictures.is-focus .grid--pics,
+#screen-pictures.is-focus #shuffleBtn {
+  display: none;
+}
+
+#screen-pictures.is-focus #focusStage {
+  display: flex;
+}
+
+#screen-pictures.is-focus #focusBtn {
+  background: var(--c, #5B8DEF);
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28),
+              0 2px 6px rgba(33, 37, 44, 0.18);
+}
+
+.focus-stage {
+  display: none;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  width: 100%;
+  max-width: 520px;
+  min-height: min(62vh, 520px);
+  margin: 4px auto 12px;
+  padding: 18px 16px 22px;
+  border: 0;
+  border-radius: 24px;
+  text-align: center;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  box-shadow:
+    inset 0 0 0 1px rgba(33, 37, 44, 0.08),
+    0 6px 20px rgba(33, 37, 44, 0.12);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.focus-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  will-change: transform, opacity;
+}
+
+.focus-card.is-leave {
+  animation: focus-leave 0.28s var(--ease-pop) forwards;
+}
+.focus-card.is-hold { opacity: 0; }
+.focus-card.is-enter {
+  animation: focus-enter 0.34s var(--ease-pop) forwards;
+}
+
+@keyframes focus-leave {
+  0%   { transform: translateX(0) scale(1); opacity: 1; }
+  100% { transform: translateX(-18%) scale(0.92); opacity: 0; }
+}
+@keyframes focus-enter {
+  0%   { transform: translateX(22%) scale(0.9); opacity: 0; }
+  100% { transform: translateX(0) scale(1); opacity: 1; }
+}
+
+.focus-photo {
+  display: block;
+  width: min(72vw, 320px);
+  height: min(72vw, 320px);
+  max-width: 100%;
+}
+
+.focus-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 28px;
+  background: #E7EBF0;
+  box-shadow: 0 8px 24px rgba(33, 37, 44, 0.16);
+}
+
+.focus-img.is-fallback {
+  display: grid;
+  place-items: center;
+  background: #F3F5F8;
+  font-family: var(--font-emoji);
+  font-size: clamp(72px, 22vw, 140px);
+}
+
+.focus-word {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(28px, 8vw, 42px);
+  line-height: 1.1;
+  color: var(--c, var(--m4));
+  letter-spacing: 0.01em;
+}
+
+.focus-word.sc-word--bn {
+  font-family: var(--font-bangla);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+
+
+.focus-cue {
+  font-family: var(--font-letter);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.focus-stage:active .focus-card:not(.is-leave):not(.is-enter) {
+  transform: scale(0.97);
+}
+
+
+/* The tiles land rather than teleport, so a child can see that the
+   same pictures moved and none of them went away. Each one waits its
+   own moment — `--settle`, set on the tile as it is dealt out — and
+   keeps its tilt through the drop, because a magnet that straightens
+   itself to bounce is a different magnet. No fill mode: through its
+   delay a tile simply sits where it already is, so nothing is missing
+   from the shelf while the ripple crosses it. */
+.grid.is-settling .magnet {
+  animation: settle 0.32s var(--ease-pop);
+  animation-delay: var(--settle, 0s);
+}
+
+@keyframes settle {
+  0%   { transform: rotate(var(--tilt)) scale(0.8); opacity: 0.3; }
+  62%  { transform: rotate(var(--tilt)) scale(1.05); opacity: 1; }
+  100% { transform: rotate(var(--tilt)) scale(1); opacity: 1; }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 14px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+/* dir=rtl on the letters grid is the Arabic chart: first letter sits
+   at the right, rows still fill top to bottom. Isolated letter tiles
+   inherit it so a lone أ is not treated as a left-to-right character. */
+.grid[dir="rtl"] {
+  direction: rtl;
+}
+
+/* ---------- The magnet ---------------------------------------
+   Signature element. Beveled, tilted, and it peels off the
+   door when pressed. Everything else stays quiet.
+   ------------------------------------------------------------ */
+
+.magnet {
+  position: relative;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 19%;
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(30px, 8.5vw, 42px);
+  line-height: 1;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--c) 100%, white 26%),
+    var(--c) 52%,
+    color-mix(in srgb, var(--c) 100%, black 12%));
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.18),
+    0 3px 0 color-mix(in srgb, var(--c) 100%, black 30%),
+    0 5px 9px rgba(33, 37, 44, 0.22);
+  text-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.16);
+  transform: rotate(var(--tilt));
+  transition: transform 0.18s var(--ease-pop), box-shadow 0.18s ease;
+}
+
+.magnet:active {
+  transform: rotate(0deg) scale(1.09);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.18),
+    0 5px 0 color-mix(in srgb, var(--c) 100%, black 30%),
+    0 14px 22px rgba(33, 37, 44, 0.26);
+}
+
+/* Picture magnets sit on a white face — a red apple on a red tile
+   disappears. The colour moves to the rim and the edge, so these
+   still read as magnets and still carry a colour identity. Shape
+   magnets take the same face for the same reason: the outline has to
+   have something to stand against. */
+.magnet--pic,
+.magnet--shape,
+.magnet--body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px;
+  color: var(--ink);
+  background: linear-gradient(180deg, #FFFFFF, #F7F4ED);
+  box-shadow:
+    inset 0 0 0 2.5px color-mix(in srgb, var(--c) 100%, white 48%),
+    inset 0 2px 0 rgba(255, 255, 255, 0.9),
+    0 3px 0 color-mix(in srgb, var(--c) 100%, black 14%),
+    0 5px 9px rgba(33, 37, 44, 0.2);
+}
+
+.magnet--pic:active,
+.magnet--shape:active,
+.magnet--body:active {
+  box-shadow:
+    inset 0 0 0 2.5px color-mix(in srgb, var(--c) 100%, white 48%),
+    inset 0 2px 0 rgba(255, 255, 255, 0.9),
+    0 5px 0 color-mix(in srgb, var(--c) 100%, black 14%),
+    0 14px 22px rgba(33, 37, 44, 0.26);
+}
+
+.magnet--pic .magnet-cap,
+.magnet--shape .magnet-cap {
+  color: color-mix(in srgb, var(--c) 100%, black 26%);
+  text-shadow: none;
+}
+
+/* Bangla caption under a vegetable photo — Baloo 2, a touch more
+   line box for matras, same weight as the Latin caption beside it. */
+.magnet-cap--bn {
+  font-family: var(--font-bangla);
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+
+.magnet--pic.is-known::after,
+.magnet--shape.is-known::after {
+  background: color-mix(in srgb, var(--c) 100%, white 20%);
+  box-shadow: none;
+}
+
+/* The shape fills the tile above its name. `overflow: visible` because
+   a corner sits exactly on the edge of the 100×100 box and a round
+   join would otherwise be shaved off. */
+.magnet-shape {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  overflow: visible;
+}
+
+.magnet-shape .shape-face {
+  fill: var(--c);
+  stroke: color-mix(in srgb, var(--c) 100%, black 26%);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+/* The photo takes the whole tile above the name. object-fit keeps
+   every animal the same shape however the original was framed. */
+.magnet-photo {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  object-fit: cover;
+  border-radius: 13%;
+  background: #E7EBF0;
+}
+
+.magnet-photo.is-fallback {
+  display: grid;
+  place-items: center;
+  background: none;
+  font-family: var(--font-emoji);
+  font-size: clamp(38px, 11vw, 60px);
+  text-shadow: none;
+}
+
+/* Bengali digits sit lower in the em box than Latin ones and carry
+   their weight along the top, so a ৭ set at the Latin size reads small
+   and floats high on a square tile. A nudge up in size and a hair of
+   optical centring, and nothing else about the magnet changes. */
+.magnet--bn {
+  font-family: var(--font-bangla);
+  font-size: clamp(34px, 9.5vw, 48px);
+  padding-top: 0.06em;
+}
+
+/* Arabic sits low and squat in the em box the same way, and the
+   Eastern Arabic digits are smaller still — same nudge, same reason. */
+.magnet--ar {
+  font-family: var(--font-arabic);
+  font-size: clamp(34px, 9.5vw, 48px);
+}
+
+/* An Arabic letter with its English name under it: the letter keeps
+   most of the tile, the name sits on the bottom in Andika, the
+   literacy face, big enough for a parent to read at arm's length. */
+.magnet--latin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 4px 8px;
+}
+
+.magnet--latin .magnet-face {
+  line-height: 1.05;
+}
+
+.magnet-latin {
+  font-family: var(--font-letter);
+  font-weight: 700;
+  font-size: clamp(14px, 3.9vw, 18px);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  direction: ltr;
+}
+
+.magnet-cap {
+  flex: none;
+  font-family: var(--font-letter);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.22);
+}
+
+/* ---------- The answer stays on the page ----------------------
+   Every screen shows what was tapped in a panel above its grid.
+   Nothing opens over the page, so nothing has to be dismissed —
+   he can tap twenty things in a row without a single close button.
+   Sticky, so it stays visible however far down he scrolls. Tapping
+   the panel repeats it.
+   -------------------------------------------------------------- */
+
+.showcase {
+  position: sticky;
+  top: -4px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto 12px;
+  padding: 10px 16px;
+  border-radius: 18px;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  box-shadow:
+    inset 0 0 0 1px rgba(33, 37, 44, 0.08),
+    0 4px 14px rgba(33, 37, 44, 0.12);
+}
+
+.showcase.is-bumped { animation: bump 0.4s var(--ease-pop); }
+
+.sc-pair {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+/* Uppercase in the chunky display face, lowercase in the literacy
+   face — two letterforms, two jobs. */
+.sc-main {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 46px;
+  line-height: 1;
+  color: var(--c, var(--m4));
+  font-variant-numeric: tabular-nums;
+}
+
+.sc-sub {
+  font-family: var(--font-letter);
+  font-weight: 700;
+  font-size: 32px;
+  line-height: 1;
+  color: color-mix(in srgb, var(--c, var(--m4)) 100%, white 26%);
+}
+
+.sc-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--font-letter);
+  font-weight: 700;
+  font-size: 22px;
+  color: var(--ink);
+}
+
+/* The Bangla panel is the number panel with the script swapped — same
+   numeral, same name, same counting pictures underneath. Only the
+   typeface changes, because only the typeface has to. */
+.sc-main--bn { font-family: var(--font-bangla); font-size: 50px; }
+.sc-main--ar { font-family: var(--font-arabic); font-size: 50px; }
+
+.sc-word--bn { font-family: var(--font-bangla); font-weight: 600; font-size: 25px; }
+.sc-word--ar { font-family: var(--font-arabic); font-weight: 700; font-size: 25px; }
+
+.sc-emoji { font-family: var(--font-emoji); font-size: 28px; line-height: 1; }
+
+/* The English name in the panel, between the letter and its Arabic
+   name. Same colour as the letter, so the two read as one thing. */
+.sc-latin {
+  font-family: var(--font-letter);
+  font-weight: 700;
+  font-size: 34px;
+  line-height: 1;
+}
+
+/* Counting pictures wrap onto their own line and take whatever room is
+   left, so twenty of them never squeeze the numeral. The row keeps one
+   height whatever the count, because a panel that grew by half between
+   8 and 9 would shove the whole grid down under a finger mid-tap. */
+.sc-count {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 26px;
+}
+
+.showcase--pic { gap: 14px; flex-wrap: nowrap; }
+
+.sc-pic { flex: none; display: block; }
+
+.sc-photo {
+  display: block;
+  width: 76px;
+  height: 76px;
+  object-fit: cover;
+  border-radius: 15px;
+  background: #E7EBF0;
+}
+
+.sc-photo.is-fallback {
+  display: grid;
+  place-items: center;
+  background: none;
+  font-family: var(--font-emoji);
+  font-size: 44px;
+}
+
+.sc-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sc-line {
+  font-family: var(--font-letter);
+  font-size: 14.5px;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+
+.showcase--color { justify-content: center; }
+
+.sc-color {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 40px;
+  line-height: 1.1;
+  color: var(--ci, var(--m4));
+}
+
+/* Two big photos per row on a phone. A postage-stamp animal is no
+   easier to recognise than a cartoon one. */
+.grid--pics { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); }
+.grid--colors { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+.grid--shapes { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+
+/* ---------- The shape panel -----------------------------------
+   Tapping a shape redraws this: the outline walks itself round the
+   path, the colour floods in behind it, then a dot lands on each
+   corner in turn — one per beat, so they can be counted out loud.
+   -------------------------------------------------------------- */
+
+.showcase--shape { gap: 15px; flex-wrap: nowrap; align-items: center; }
+
+.sc-shape {
+  flex: none;
+  width: 82px;
+  height: 82px;
+}
+
+.sc-shape-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sc-shape-art .shape-face {
+  fill: var(--c, var(--m4));
+  stroke: none;
+  animation: shape-fill 0.5s ease 0.55s both;
+}
+
+.sc-shape-art .shape-line {
+  fill: none;
+  stroke: color-mix(in srgb, var(--c, var(--m4)) 100%, black 28%);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The dash is the length of the path, so it can only be set once the
+   path has been measured — the class goes on at that moment. */
+.sc-shape-art .shape-line.is-drawing {
+  stroke-dasharray: var(--len);
+  animation: shape-draw 0.75s ease both;
+}
+
+@keyframes shape-draw {
+  from { stroke-dashoffset: var(--len); }
+  to   { stroke-dashoffset: 0; }
+}
+
+@keyframes shape-fill { from { opacity: 0; } }
+
+.sc-shape-art .shape-pip {
+  fill: #fff;
+  stroke: rgba(33, 37, 44, 0.5);
+  stroke-width: 2;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pip-in 0.34s var(--ease-pop) both;
+}
+
+@keyframes pip-in { from { opacity: 0; transform: scale(0.2); } }
+
+/* ---------- The body -----------------------------------------
+   One child, big enough to poke. The part being named keeps its colour
+   and everything else fades, so the answer is the only thing still
+   bright.
+   -------------------------------------------------------------- */
+
+/* The one panel that isn't a header. Everywhere else the showcase sits
+   at the top and reports what was tapped below it; here it IS the thing
+   being tapped, so it stops sticking and stands up straight, with the
+   name underneath the boy where a caption goes. */
+.showcase--body {
+  position: static;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 14px 16px 16px;
+  text-align: center;
+}
+
+/* Sized off the viewport's height, not its width: he's a tall drawing
+   in a tall box, and it's the height that decides whether the word list
+   below him is still on the screen. */
+.sc-body {
+  flex: none;
+  height: min(58vh, 460px);
+  width: auto;
+  aspect-ratio: 240 / 450;
+}
+
+.sc-body-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  touch-action: manipulation;
+}
+
+.showcase--body .sc-text { align-items: center; }
+.showcase--body .sc-word { font-size: 27px; min-height: 32px; }
+
+/* The invisible half of the drawing: shapes with no paint, laid over
+   the boy so a nose has a target the size of a fingertip rather than
+   the size of a nose. `transparent` still counts as painted, which is
+   exactly why the tap lands. */
+.bd-hit {
+  fill: transparent;
+  stroke: transparent;
+  cursor: pointer;
+}
+
+/* In the game each choice is the whole boy with one part ringed —
+   four of him, and the question is which ring is in the right place. */
+.magnet-body {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: visible;
+}
+
+/* A word, not a picture. Wide enough for "Shoulders" and short enough
+   that six of them still fit above the fold. */
+.magnet--word {
+  aspect-ratio: auto;
+  padding: 13px 8px;
+  font-size: clamp(15px, 4.2vw, 19px);
+  letter-spacing: 0.01em;
+  hyphens: none;
+}
+
+/* The same tile with the Bangla name on it. Bengali hangs its matras
+   off a headline above the letters and drops the tail of কনুই below,
+   so the line needs more room than "Elbows" does, and the type wants
+   a touch more size to read at the same weight. The tile keeps its
+   shape either way — only the word inside it changed. */
+.magnet--bn-word {
+  font-family: var(--font-bangla);
+  font-size: clamp(16px, 4.6vw, 21px);
+  line-height: 1.5;
+  padding: 11px 8px;
+}
+
+.magnet--ar-word {
+  font-family: var(--font-arabic);
+  font-size: clamp(16px, 4.6vw, 21px);
+  line-height: 1.5;
+  padding: 11px 8px;
+}
+
+.grid--body { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+
+/* Bangla on the panel under the boy: same size as the English, more
+   line box, because the matra above and the tail below both need
+   somewhere to go. */
+.showcase--body .sc-word--bn { line-height: 1.45; min-height: 40px; }
+.showcase--pic .sc-word--bn { line-height: 1.4; }
+
+/* Each side of the language switch is written in its own language, so
+   the Bangla one needs the Bangla face — a button labelled "Bangla" in
+   Latin type is a grown-up's label for it. */
+.seg--bn { font-family: var(--font-bangla); font-size: 14px; }
+.seg--ar { font-family: var(--font-arabic); font-size: 14px; }
+
+.bd { transition: opacity 0.25s ease; }
+/* Faded, not erased. The rest of the boy is the answer to "where" —
+   dim him too far and the ring is floating in an empty box. */
+.has-lit .bd:not(.is-lit) { opacity: 0.42; }
+
+.bd-skin   { fill: var(--skin); }
+.bd-ear    { fill: var(--skin-2); }
+.bd-hair   { fill: var(--hair); }
+.bd-eye    { fill: var(--face-ink); }
+.bd-nose   { fill: var(--skin-2); }
+.bd-mouth  { fill: var(--mouth); }
+.bd-teeth  { fill: #fff; }
+.bd-shorts { fill: var(--shorts); }
+
+.bd-limb {
+  fill: none;
+  stroke: var(--skin);
+  stroke-linecap: round;
+}
+.bd-arm { stroke-width: 26; }
+.bd-leg { stroke-width: 32; }
+
+.bd-finger {
+  fill: none;
+  stroke: var(--skin);
+  stroke-linecap: round;
+  stroke-width: 9;
+}
+
+/* A knee is a bulge on a leg, not a separate object — barely there
+   until it's the one being asked for. */
+.bd-joint {
+  fill: var(--skin);
+  stroke: rgba(120, 72, 34, 0.22);
+  stroke-width: 2;
+}
+
+.bd-bump { fill: var(--skin-2); }
+
+/* The ring is what actually finds a nose. Two of them for the parts
+   there are two of, landing one after the other. */
+.bd-ring {
+  fill: none;
+  stroke: var(--lit);
+  stroke-width: 6;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ring-in 0.4s var(--ease-pop) both,
+             ring-beat 1.5s ease-in-out infinite;
+}
+
+/* Four boys side by side in the game, each ringed somewhere different.
+   A ring that pulses on all four is four things moving and nothing
+   pointing, so here it holds still and just marks the spot. */
+.bd-ring.is-still {
+  animation: none;
+  stroke-width: 7;
+  opacity: 0.85;
+}
+
+@keyframes ring-in { from { opacity: 0; transform: scale(0.45); } }
+@keyframes ring-beat {
+  50% { opacity: 0.72; transform: scale(1.06); }
+}
+
+.sc-chip {
+  align-self: flex-start;
+  padding: 3px 11px;
+  border-radius: 999px;
+  font-family: var(--font-letter);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--c, var(--m4)) 100%, black 30%);
+  background: color-mix(in srgb, var(--c, var(--m4)) 17%, #fff);
+}
+
+.sc-pics {
+  font-family: var(--font-emoji);
+  font-size: 19px;
+  line-height: 1.4;
+  letter-spacing: 3px;
+}
+
+.showcase--shape .sc-text { gap: 5px; }
+
+/* Colour magnets ARE the lesson, so the face stays as close to the true
+   colour as a bevel allows — barely any gradient, and a hairline ring so
+   white still has an edge on a white door. */
+.magnet--color {
+  flex-direction: column;
+  place-items: center;
+  align-content: center;
+  padding: 6px;
+  color: var(--ct);
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--c) 100%, white 9%),
+    var(--c) 42%,
+    color-mix(in srgb, var(--c) 100%, black 7%));
+  box-shadow:
+    inset 0 0 0 1px rgba(33, 37, 44, 0.11),
+    inset 0 2px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.12),
+    0 3px 0 color-mix(in srgb, var(--c) 100%, black 26%),
+    0 5px 9px rgba(33, 37, 44, 0.2);
+}
+
+.magnet--color:active {
+  box-shadow:
+    inset 0 0 0 1px rgba(33, 37, 44, 0.11),
+    inset 0 2px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.12),
+    0 5px 0 color-mix(in srgb, var(--c) 100%, black 26%),
+    0 14px 22px rgba(33, 37, 44, 0.26);
+}
+
+.magnet-cap--color { font-size: 13px; text-shadow: none; }
+
+.magnet--color.is-known::after {
+  background: currentColor;
+  opacity: 0.55;
+  box-shadow: none;
+}
+
+/* The picked colour lifts off the door with a double ring — white so
+   it shows on dark colours, dark so it shows on white and yellow.
+   The tile the arrow keys are standing on wears the same ring, so
+   "this one" looks the same however it was pointed at. */
+.magnet.is-picked,
+.magnet.is-cued {
+  transform: rotate(0deg) scale(1.07);
+  box-shadow:
+    inset 0 0 0 1px rgba(33, 37, 44, 0.11),
+    inset 0 2px 0 rgba(255, 255, 255, 0.34),
+    0 0 0 4px rgba(255, 255, 255, 0.95),
+    0 0 0 7px rgba(33, 37, 44, 0.28),
+    0 10px 20px rgba(33, 37, 44, 0.3);
+}
+
+/* A dog-eared corner marks the ones already explored */
+.magnet.is-known::after {
+  content: '';
+  position: absolute;
+  top: 7px; right: 7px;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.09);
+}
+
+.magnet.is-wrong { animation: shake 0.4s ease; }
+@keyframes shake {
+  0%, 100% { transform: rotate(var(--tilt)); }
+  20% { transform: rotate(-7deg) translateX(-7px); }
+  50% { transform: rotate(7deg) translateX(7px); }
+  80% { transform: rotate(-4deg) translateX(-3px); }
+}
+
+.magnet.is-right { animation: right-pop 0.55s var(--ease-pop); }
+@keyframes right-pop {
+  35% { transform: rotate(0deg) scale(1.22); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+.count-item {
+  font-family: var(--font-emoji);
+  font-size: 24px;
+  line-height: 1;
+  animation: pop-in 0.3s var(--ease-pop);
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.3); }
+}
+@keyframes fade { from { opacity: 0; } }
+
+.repeat-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  padding: 14px 22px;
+  border-radius: 15px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--ink);
+  transition: transform 0.12s var(--ease-pop);
+}
+.repeat-btn:active { transform: scale(0.95); }
+
+/* ---------- Play ---------------------------------------------- */
+
+.play {
+  max-width: 560px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.segmented {
+  display: inline-flex;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(33, 37, 44, 0.07);
+}
+
+/* Six things to practise stopped fitting on one phone line, so this
+   one wraps. The corner softens to match a two-row block. */
+.segmented--play,
+/* Birds made a fifth shelf and jobs a sixth, which is more than a narrow
+   phone fits on one line. */
+.segmented--pics,
+/* Four languages don't fit on one phone line either, and how many
+   sides this one has is a setting now — so it wraps on principle,
+   not because this particular list happens to be long. */
+.segmented--lang {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
+  border-radius: 22px;
+}
+
+.seg {
+  /* 44 points tall at least, for a grown-up thumb too. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 11px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--ink-soft);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.seg.is-on {
+  color: var(--ink);
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(33, 37, 44, 0.16);
+}
+
+/* Icon-only segments for the Pictures shelf: square-ish tap targets
+   with clear emoji, no text. Readable at a glance, less crowded. */
+.segmented--pics .seg {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 10px;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 22px 0 18px;
+}
+
+.dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: rgba(33, 37, 44, 0.14);
+  transition: background-color 0.25s ease, transform 0.25s var(--ease-pop);
+}
+.dot.is-done {
+  background: var(--m2);
+  transform: scale(1.28);
+}
+
+.ask {
+  margin: 0 0 14px;
+  font-size: clamp(24px, 6.5vw, 32px);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.ask-target {
+  font-family: var(--font-letter);
+  font-weight: 700;
+  color: var(--m4);
+}
+
+.repeat-btn {
+  padding: 11px 18px;
+  font-size: 14.5px;
+  background: rgba(33, 37, 44, 0.08);
+  color: var(--ink);
+}
+
+/* Four big targets. Small hands, and a picture a child has to
+   recognise across the room. */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+  max-width: 460px;
+  margin: 26px auto 0;
+}
+
+.choices .magnet { font-size: clamp(60px, 19vw, 96px); }
+/* No caption in the game, so the photo — or the shape — takes the
+   whole tile. A shape with its name printed under it wouldn't be a
+   question. */
+.choices .magnet--pic,
+.choices .magnet--shape { padding: 12px; }
+/* A body choice is a whole boy, and a boy is twice as tall as he is
+   wide, so the tile leans taller than the square ones to give him the
+   room. Only a little taller: all four still have to be on the screen
+   at once, because a child won't think to scroll to find the answer. */
+.choices .magnet--body { aspect-ratio: 0.9; padding: 8px; }
+.choices .magnet-photo.is-fallback { font-size: clamp(64px, 20vw, 100px); }
+
+/* On a short window all four choices should still be reachable
+   without scrolling — a child won't think to scroll for the answer. */
+@media (max-height: 800px) and (min-width: 620px) {
+  .dots { margin: 12px 0 10px; }
+  .ask { margin-bottom: 10px; }
+  .choices { max-width: 320px; margin-top: 12px; }
+  .choices .magnet { font-size: clamp(40px, 8vh, 66px); }
+  .choices .magnet-photo.is-fallback { font-size: clamp(48px, 10vh, 80px); }
+}
+
+/* A phone held upright is the tightest case there is, and the rule
+   above — written for exactly this problem — excluded it, because a
+   375px screen is never 620px wide. It needs the same shrink and more
+   of it: the switch wraps onto two rows here, which the wide case
+   never has to pay for. */
+@media (max-width: 619px) and (max-height: 820px) {
+  .segmented--play { gap: 2px; padding: 3px; }
+  .segmented--play .seg { padding: 7px 9px; font-size: 12px; }
+  .dots { gap: 5px; margin: 10px 0 8px; }
+  .dot { width: 8px; height: 8px; }
+  .ask { margin-bottom: 9px; font-size: clamp(21px, 5.8vw, 27px); }
+  .repeat-btn { padding: 9px 15px; font-size: 13.5px; }
+  .choices { gap: 12px; margin-top: 12px; max-width: 284px; }
+  .choices .magnet { font-size: clamp(34px, 7.4vh, 58px); }
+  .choices .magnet-photo.is-fallback { font-size: clamp(40px, 9vh, 66px); }
+}
+
+/* ---------- Confetti ------------------------------------------- */
+
+.party {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.party-bit {
+  position: absolute;
+  font-family: var(--font-emoji);
+  line-height: 1;
+  animation: burst 1.2s cubic-bezier(0.16, 0.7, 0.3, 1) forwards;
+}
+@keyframes burst {
+  0%   { opacity: 1; transform: translate(-50%, -50%) scale(0.35) rotate(0deg); }
+  65%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.2) rotate(var(--rot)); }
+}
+
+.party-word {
+  position: absolute;
+  font-size: clamp(46px, 14vw, 84px);
+  font-weight: 800;
+  color: var(--m3);
+  -webkit-text-stroke: 3px #FFFDF7;
+  paint-order: stroke fill;
+  text-shadow: 0 5px 0 rgba(33, 37, 44, 0.16);
+  animation: yay 1.4s var(--ease-pop) forwards;
+}
+@keyframes yay {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.3) rotate(-10deg); }
+  22%  { opacity: 1; transform: translate(-50%, -50%) scale(1.16) rotate(4deg); }
+  40%  { transform: translate(-50%, -55%) scale(1) rotate(0deg); }
+  72%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -125%) scale(1.06); }
+}
+
+/* ---------- Cheer --------------------------------------------- */
+
+.cheer-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 22px max(22px, env(safe-area-inset-right)) 22px max(22px, env(safe-area-inset-left));
+  background: rgba(24, 28, 35, 0.5);
+  backdrop-filter: blur(4px);
+  animation: fade 0.25s ease;
+}
+
+.cheer {
+  position: relative;
+  width: min(360px, 100%);
+  padding: 34px 26px 26px;
+  border-radius: 22px;
+  text-align: center;
+  background: #FFFDF7;
+  box-shadow: 0 22px 55px rgba(20, 24, 30, 0.4);
+  animation: drop-in 0.4s var(--ease-pop);
+}
+
+.cheer-burst {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: 22px;
+}
+
+.spark {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  font-size: 22px;
+  animation: fly 1.1s ease-out forwards;
+}
+@keyframes fly {
+  from { opacity: 1; transform: translate(-50%, -50%) scale(0.3); }
+  to   { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.1) rotate(var(--rot)); }
+}
+
+.cheer-title { margin: 0 0 4px; font-size: 30px; font-weight: 800; }
+.cheer-sub { margin: 0 0 22px; font-size: 16px; font-weight: 600; color: var(--ink-soft); }
+
+.big-btn {
+  width: 100%;
+  padding: 16px;
+  border-radius: 16px;
+  font-size: 17px;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(180deg, #46B972, var(--m3));
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.4), 0 3px 0 #24743F;
+  transition: transform 0.12s var(--ease-pop);
+}
+.big-btn:active { transform: translateY(2px); box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.4), 0 1px 0 #24743F; }
+
+.text-btn {
+  margin-top: 12px;
+  padding: 10px;
+  width: 100%;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+/* ---------- Grown-ups panel -----------------------------------
+   The only thing left that opens over the page, and it's for the
+   grown-up, not the child.
+   -------------------------------------------------------------- */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: grid;
+  place-items: center;
+  /* The notch and the home bar, because this is the one thing that
+     covers the whole screen. */
+  padding: calc(20px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+           calc(20px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+}
+
+.overlay-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(24, 28, 35, 0.44);
+  backdrop-filter: blur(3px);
+  animation: fade 0.2s ease;
+}
+
+@keyframes drop-in {
+  from { opacity: 0; transform: translateY(-26px) rotate(-2deg); }
+}
+
+.panel {
+  position: relative;
+  width: min(340px, 100%);
+  /* A row of stats per language per thing, a list of languages, an
+     install button and a download do not fit on a phone held upright —
+     and how many rows there are is a setting now. The panel scrolls
+     inside itself rather than running off the bottom of the screen,
+     and keeps the scroll to itself so flicking past the end doesn't
+     drag the door behind it. */
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 26px 24px 20px;
+  border-radius: 20px;
+  background: #FFFDF7;
+  box-shadow: 0 20px 50px rgba(20, 24, 30, 0.34);
+  animation: drop-in 0.3s var(--ease-pop);
+}
+
+.panel-title { margin: 0 0 18px; font-size: 21px; font-weight: 800; }
+
+/* Two to a row. With five languages switched on this is nineteen
+   numbers, and one per row pushed the languages, the download and the
+   recording switch — the things a grown-up came here to change — three
+   screens down on a phone. */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 6px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(33, 37, 44, 0.045);
+}
+.stat dt { font-size: 12.5px; font-weight: 600; line-height: 1.25; color: var(--ink-soft); }
+.stat dd { margin: 0; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* The stars get the whole first row, in the score's own colour. */
+.stat--wide {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: baseline;
+  background: color-mix(in srgb, var(--m2) 18%, white);
+}
+.stat--wide dt { font-size: 14px; color: #6B4A12; }
+.stat--wide dd { font-size: 18px; color: #40260A; }
+
+/* ---------- Who made it ---------------------------------------- */
+
+.panel-foot {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline);
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.panel-foot p { margin: 0; }
+.panel-foot strong { font-weight: 800; color: var(--ink); }
+.panel-foot-links { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 18px; }
+.panel-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--m4);
+  text-decoration: none;
+}
+.panel-foot a:hover { text-decoration: underline; }
+
+/* Install, and the offline download. Quiet next to the reset button —
+   they are things to do once, not things to be drawn to. */
+.soft-btn {
+  width: 100%;
+  padding: 14px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--m4);
+  background: rgba(46, 107, 212, 0.10);
+  transition: opacity 0.15s ease;
+}
+.soft-btn:disabled { opacity: 0.45; cursor: default; }
+
+.offline { margin-bottom: 12px; }
+
+/* Label over sentence, not label beside sentence: "239 pictures and
+   sounds to fetch" is a whole line on a phone, and pushing it onto the
+   right-hand half only breaks the two-word title in half instead. */
+.offline-say { margin-bottom: 9px; }
+.offline-title { display: block; font-size: 14.5px; font-weight: 700; }
+.offline-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Always there, even at nothing — a bar that appears when the download
+   starts moves everything under it down at the moment a thumb is on
+   the button. */
+.offline-bar {
+  height: 8px;
+  margin-bottom: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(33, 37, 44, 0.09);
+}
+.offline-bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--m4);
+  transition: width 0.3s ease, background-color 0.3s ease;
+}
+.offline.is-done .offline-bar i { background: var(--m3); }
+.offline.is-done .offline-note { color: var(--m3); }
+
+.danger-btn {
+  width: 100%;
+  padding: 14px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--m1);
+  background: rgba(226, 74, 63, 0.10);
+}
+
+/* ---------- Choosing the languages -----------------------------
+   One list of rows, in two places: over the whole screen the first
+   time the board is opened, and in the grown-ups drawer forever
+   after. This is a grown-up's control, so it is set in the reading
+   face and labelled in English — except each language's own name,
+   which is written the way that language writes it.
+   -------------------------------------------------------------- */
+
+.panel-sub {
+  margin: 24px 0 10px;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.panel-note {
+  margin: 12px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+/* On the first-run panel the notes are what explain the choice, so
+   they sit above and below the list rather than trailing it. */
+.panel--lang .panel-title { margin-bottom: 10px; }
+.panel--lang .panel-note { margin: 0 0 16px; }
+.panel--lang .lang-list + .panel-note { margin: 14px 0 18px; }
+
+.lang-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* A whole row is the target, not a checkbox with a label beside it —
+   this gets used one-handed, with a child in the other arm. */
+.lang-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  text-align: left;
+  background: rgba(33, 37, 44, 0.05);
+  box-shadow: inset 0 0 0 1.5px transparent;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.lang-row.is-on {
+  background: rgba(46, 107, 212, 0.10);
+  box-shadow: inset 0 0 0 1.5px rgba(46, 107, 212, 0.34);
+}
+
+/* Off and unavailable have to look different. Off is a choice and
+   invites being changed back; unavailable is a fact about the device,
+   and the note underneath says which fact. The last language on can't
+   be switched off either, and that row stays lit — it is on, it just
+   can't be turned off. */
+.lang-row:disabled { cursor: default; }
+.lang-row:not(.is-on):disabled { opacity: 0.5; }
+
+.lang-text {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 8px;
+}
+
+.lang-native {
+  font-family: var(--font-letter);
+  font-size: 16.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+/* Bengali hangs its matras off a headline above the letters, so বাংলা
+   set at the Latin size reads small beside English. */
+.lang-native--bn {
+  font-family: var(--font-bangla);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.lang-native--ar {
+  font-family: var(--font-arabic);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.lang-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+/* Its own line, because "This device has no Spanish voice" is a whole
+   line on a phone and squeezing it beside the name only breaks the
+   name in half instead. */
+.lang-note {
+  flex-basis: 100%;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+
+.lang-tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px; height: 24px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff;
+  background: rgba(33, 37, 44, 0.13);
+}
+
+.lang-row.is-on .lang-tick { background: var(--m4); }
+
+/* ---------- A phone on its side -------------------------------
+   390 points of height, and the rail and the nav pill take 140 of
+   them. Everything above the tiles gives some back so that a row of
+   magnets is on screen when the board opens rather than one panel and
+   the top of a magnet.
+   -------------------------------------------------------------- */
+
+@media (max-height: 460px) and (orientation: landscape) {
+  .board { padding: 10px 16px calc(var(--nav-h) + 20px); }
+  .screen-hint { margin: 0 0 8px; font-size: 13.5px; }
+  .showcase { margin-bottom: 10px; padding: 8px 14px; }
+  .sc-main { font-size: 40px; }
+  .sc-main--bn { font-size: 38px; }
+  .sc-main--ar { font-size: 38px; }
+  .pics-switch { margin-bottom: 8px; }
+}
+
+/* ---------- Wider screens ------------------------------------- */
+
+/* Only the plain letter and number grids get the bigger tiles here.
+   This block comes after every grid--* and magnet--word rule with the
+   same specificity, so written as bare `.grid` and `.magnet` it beat
+   all of them on anything 640px wide: the photo shelves fell to six
+   postage stamps a row and the body words overflowed their tiles.
+   :not() keeps it off the other grids; :where() keeps the font rule at
+   one class, so `.choices .magnet` in the game still wins. */
+@media (min-width: 640px) {
+  .grid:not([class*="grid--"]) { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+  .grid { gap: 18px; }
+  .magnet:where(:not(.magnet--word)) { font-size: 46px; }
+  .magnet-latin { font-size: 19px; }
+  .board { padding: 26px 24px calc(var(--nav-h) + 34px); }
+}
+
+/* ---------- Calm mode ----------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .magnet { transform: none; }
+  .magnet:active { transform: scale(1.04); }
+
+  /* Zeroing the duration alone would still leave the shape and its
+     corner dots waiting out their staggered delays before appearing.
+     Here everything is simply already drawn. */
+  .sc-shape-art .shape-face,
+  .sc-shape-art .shape-line,
+  .sc-shape-art .shape-pip { animation-delay: 0s !important; }
+
+  /* Shuffled tiles are simply already in their new places. */
+  .grid.is-settling .magnet { animation: none !important; }
+
+  /* Focus mode: no slide — the next picture is simply there. */
+  .focus-card.is-leave,
+  .focus-card.is-enter { animation: none !important; }
+  .focus-stage:active .focus-card { transform: none; }
+
+
+  /* The ring still has to land — it's the answer, not decoration. It
+     just arrives already there, and stops beating. */
+  .bd-ring {
+    animation: none !important;
+    opacity: 1;
+  }
+}
+
+/* ---------- Focus mode ----------------------------------------
+   When focus mode is on, hide distracting chrome so a child can
+   concentrate on the current activity without switching screens
+   or languages. The focus toggle itself stays visible so a parent
+   can restore controls. */
+
+.app.is-focus-mode .rail .score,
+.app.is-focus-mode .rail #soundBtn,
+.app.is-focus-mode .rail #parentBtn {
+  display: none;
+}
+
+.app.is-focus-mode .back-btn,
+.app.is-focus-mode .speak-bar {
+  display: none;
+}
+
+.app.is-focus-mode .segmented,
+.app.is-focus-mode .shuffle-btn,
+.app.is-focus-mode .screen-hint {
+  display: none;
+}
+
+/* ---------- Home menu, shelf list, game list -------------------
+   Big cards, two or three to a row. The picture or symbol is what a
+   child picks by; the word under it is for the grown-up. */
+
+.home-grid,
+.shelf-menu,
+.play-menu {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  max-width: 760px;
+  margin: 4px auto 0;
+}
+
+@media (min-width: 700px) {
+  .home-grid, .shelf-menu, .play-menu { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  /* Ten modules and Play. Three to a row left Where? alone on the
+     fourth; five to a row is two full rows, then Play across the
+     bottom, and the cards grow with the screen rather than leaving
+     its lower half empty. */
+  .home-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 1040px; }
+  .home-card:not(.home-card--wide) { min-height: clamp(140px, 22vh, 210px); }
+}
+
+/* A tablet held upright is tall and narrow: five rows of two big
+   cards fill it, where two rows of five sat in its top third. */
+@media (min-width: 700px) and (orientation: portrait) {
+  .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 760px; }
+  .home-card:not(.home-card--wide) { min-height: clamp(140px, 14.5vh, 190px); }
+}
+
+.home-card,
+.shelf-card,
+.game-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 140px;
+  padding: 14px 10px 12px;
+  border-radius: 26px;
+  color: #fff;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--c) 100%, white 26%),
+    var(--c) 52%,
+    color-mix(in srgb, var(--c) 100%, black 12%));
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -4px 0 rgba(0, 0, 0, 0.18),
+    0 4px 0 color-mix(in srgb, var(--c) 100%, black 30%),
+    0 8px 14px rgba(33, 37, 44, 0.2);
+  transition: transform 0.15s var(--ease-pop);
+}
+.home-card:active, .shelf-card:active, .game-card:active { transform: scale(0.95); }
+
+.home-card--wide { grid-column: 1 / -1; min-height: 110px; flex-direction: row; gap: 16px; }
+
+.home-mark,
+.game-mark {
+  font-weight: 800;
+  font-size: clamp(48px, 13vw, 72px);
+  line-height: 1;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.16);
+}
+.home-mark--emoji,
+.game-mark--emoji { font-family: var(--font-emoji); text-shadow: none; }
+
+.home-label,
+.menu-label {
+  font-weight: 800;
+  font-size: 19px;
+  line-height: 1.1;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
+}
+
+/* A shelf card is a photograph on a white face, like a picture magnet. */
+.shelf-card { padding: 10px 10px 10px; }
+.shelf-photo {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 18px;
+  background: #fff;
+}
+.shelf-photo.is-fallback {
+  display: grid;
+  place-items: center;
+  font-family: var(--font-emoji);
+  font-size: 64px;
+}
+
+/* Pictures: the shelf list, or one open shelf — never both. */
+#screen-pictures.is-menu > :not(.shelf-menu) { display: none !important; }
+#screen-pictures:not(.is-menu) > .shelf-menu { display: none; }
+
+/* ---------- Back button ---------------------------------------- */
+
+.rail .back-btn {
+  width: 52px; height: 52px;
+  font-size: 28px;
+  font-weight: 800;
+  color: #40260A;
+  background: linear-gradient(180deg, #FFCF52, var(--m2));
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -2px 0 rgba(140, 78, 0, 0.22),
+    0 2px 5px rgba(33, 37, 44, 0.18);
+}
+/* The score moves over to make room beside it. */
+.rail .back-btn:not(.is-hidden) ~ .score { margin-right: auto; margin-left: 2px; }
+
+/* ---------- The name -------------------------------------------
+   On the home menu, in the corner the back button takes everywhere
+   else. The two magnets of the logo, then the word. On a phone held
+   upright only the magnets: the score and three buttons already fill
+   the strip, and the name is still there for a screen reader. */
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--m4);
+}
+.brand-mark { flex: none; width: 40px; height: 40px; }
+.brand-kids { color: var(--ink); }
+.rail .back-btn:not(.is-hidden) ~ .brand { display: none; }
+.rail .brand + .score { margin-right: auto; }
+
+@media (max-width: 419px) {
+  .brand-name {
+    position: absolute;
+    width: 1px; height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+/* ---------- Hold to open --------------------------------------- */
+
+#parentBtn, #focusToggleBtn {
+  position: relative;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+#parentBtn.is-holding::before,
+#focusToggleBtn.is-holding::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 16px;
+  background: conic-gradient(var(--m2) calc(var(--p, 0) * 1turn), transparent 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 0);
+  animation: hold-fill var(--hold, 1.2s) linear forwards;
+}
+
+@property --p { syntax: "<number>"; inherits: false; initial-value: 0; }
+@keyframes hold-fill { to { --p: 1; } }
+
+[data-tip].show-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 50;
+  padding: 6px 10px;
+  border-radius: 10px;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--ink);
+  box-shadow: 0 4px 12px rgba(33, 37, 44, 0.25);
+  animation: pop-in 0.2s var(--ease-pop);
+  pointer-events: none;
+}
+
+/* ---------- 🐢 and 🎤 ------------------------------------------
+   Floating at the bottom, where a thumb is, and out of the way of
+   the grid. One bar per screen; it hides with its screen. */
+
+.speak-bar {
+  position: fixed;
+  left: calc(12px + env(safe-area-inset-left));
+  right: calc(14px + env(safe-area-inset-right));
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+.speak-bar > * { pointer-events: auto; }
+.app.is-muted .speak-bar { display: none; }
+
+.speak-btn {
+  position: relative;
+  flex: none;
+  width: 64px; height: 64px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-family: var(--font-emoji);
+  font-size: 32px;
+  background: #fff;
+  box-shadow:
+    inset 0 0 0 1px rgba(33, 37, 44, 0.08),
+    0 3px 0 rgba(33, 37, 44, 0.12),
+    0 8px 18px rgba(33, 37, 44, 0.22);
+  transition: transform 0.15s var(--ease-pop);
+}
+.speak-btn:active { transform: scale(0.9); }
+.speak-bar.no-mic .speak-btn--mic { display: none; }
+
+/* Listening: red, and a ring that grows with his voice. */
+.speak-bar.is-asking .speak-btn--mic { opacity: 0.6; }
+.speak-bar.is-rec .speak-btn--mic {
+  background: #E24A3F;
+  box-shadow:
+    0 0 0 calc(6px + var(--level, 0) * 22px) rgba(226, 74, 63, 0.28),
+    0 8px 18px rgba(33, 37, 44, 0.22);
+  animation: rec-pulse 1s ease-in-out infinite;
+  transition: box-shadow 0.06s linear;
+}
+@keyframes rec-pulse { 50% { transform: scale(1.06); } }
+.speak-bar.is-playing .speak-btn--mic { background: #FFE9A8; }
+
+.speak-btn[data-tip].show-tip::after { top: auto; bottom: calc(100% + 8px); }
+
+/* The beats: one chip per beat, lit with the drum, then glowing as a
+   wave while the word is said slowly. */
+.beats {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.beat {
+  padding: 8px 14px;
+  border-radius: 14px;
+  font-weight: 800;
+  font-size: clamp(22px, 6vw, 32px);
+  line-height: 1;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 4px 12px rgba(33, 37, 44, 0.18);
+  opacity: 0.35;
+  transform: scale(0.9);
+  transition: opacity 0.15s, transform 0.2s var(--ease-pop), background-color 0.2s;
+}
+.beat.is-on { opacity: 1; transform: scale(1); animation: beat-hit 0.35s var(--ease-pop); }
+@keyframes beat-hit { 40% { transform: scale(1.25) translateY(-6px); } }
+.beats.is-saying .beat { background: #FFE9A8; animation: beat-wave 0.9s ease-in-out infinite; }
+.beats.is-saying .beat:nth-child(2) { animation-delay: 0.15s; }
+.beats.is-saying .beat:nth-child(3) { animation-delay: 0.3s; }
+.beats.is-saying .beat:nth-child(4) { animation-delay: 0.45s; }
+.beats.is-saying .beat:nth-child(5) { animation-delay: 0.6s; }
+@keyframes beat-wave { 50% { transform: translateY(-5px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .beat.is-on, .beats.is-saying .beat, .speak-bar.is-rec .speak-btn--mic { animation: none; }
+}
+
+/* ---------- Word screens: actions, feelings, opposites, where ----
+   The panel's picture is the lesson here — a frown, a ball under a
+   table — so it is bigger than the photo on the Pictures panel. */
+
+.showcase--word { gap: 16px; flex-wrap: nowrap; }
+
+.sc-art {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  width: 120px;
+  height: 120px;
+}
+.sc-art--pair { width: 200px; height: 96px; }
+
+@media (min-width: 700px) {
+  .sc-art { width: 160px; height: 160px; }
+  .sc-art--pair { width: 280px; height: 136px; }
+}
+
+.sc-art-img {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 16px;
+  background: #F4F6F9;
+}
+.sc-art-img.is-fallback {
+  display: grid;
+  place-items: center;
+  font-family: var(--font-emoji);
+  font-size: 56px;
+  background: none;
+}
+.sc-art-img.is-dim { opacity: 0.38; filter: saturate(0.6); transform: scale(0.88); }
+.sc-art-img.is-lit { box-shadow: 0 0 0 4px var(--c, var(--m2)); }
+
+.word-art { display: grid; place-items: center; background: #F7F9FC; }
+.word-art svg { display: block; width: 100%; height: 100%; }
+.magnet-photo.word-art { padding: 6%; }
+
+.showcase--word .sc-word { font-size: clamp(26px, 7vw, 38px); }
+
+.grid--words { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+
+/* Opposites sit in pairs: two columns on a phone, four on a tablet,
+   so a word always has its opposite right beside it. */
+.grid--pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 560px; column-gap: 12px; }
+@media (min-width: 700px) {
+  .grid--pairs { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 820px; }
+  .grid--pairs > :nth-child(4n + 2) { margin-right: 14px; }
+}
+
+.magnet--wordart .magnet-cap { color: color-mix(in srgb, var(--c) 100%, black 26%); text-shadow: none; }
+.magnet--wordart.is-known::after { background: color-mix(in srgb, var(--c) 100%, white 20%); box-shadow: none; }
+.choices .magnet--wordart { padding: 12px; }
+
+/* ---------- Your voice ------------------------------------------
+   ⏺ shows only when a grown-up has switched it on in the panel. It is
+   red-ringed so it never passes for the child's 🎤. */
+.speak-btn--own { display: none; font-size: 26px; color: #E24A3F; box-shadow: inset 0 0 0 3px #E24A3F, 0 8px 18px rgba(33, 37, 44, 0.22); }
+.app.is-recording-own .speak-btn--own { display: grid; }
+.speak-bar.no-mic .speak-btn--own { display: none; }
+.speak-bar.is-rec.is-own .speak-btn--mic { background: #fff; animation: none; box-shadow: inset 0 0 0 1px rgba(33, 37, 44, 0.08), 0 8px 18px rgba(33, 37, 44, 0.22); }
+.speak-bar.is-rec.is-own .speak-btn--own {
+  background: #E24A3F;
+  color: #fff;
+  box-shadow: 0 0 0 calc(6px + var(--level, 0) * 22px) rgba(226, 74, 63, 0.28), 0 8px 18px rgba(33, 37, 44, 0.22);
+  animation: rec-pulse 1s ease-in-out infinite;
+}
+
+.voice-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-weight: 600;
+}
+.voice-row input { width: 24px; height: 24px; accent-color: var(--m1); }
+.rec-dot { width: 22px; height: 22px; border-radius: 50%; background: #E24A3F; }
+.speak-bar.is-rec.is-own .rec-dot { background: #fff; border-radius: 5px; }
+/* "says /b/" is a note for the grown-up beside the letter, not a headline. */
+.sc-latin.sc-latin--sound { font-family: var(--font-letter); font-size: 18px; font-weight: 700; opacity: 0.7; align-self: center; }

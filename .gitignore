@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build output (the host builds dist/ itself on deploy)
+dist/
+app/public/
+
+# Test artifacts
+playwright-report/
+test-results/
+.playwright/
+
+# Wrangler local state
+.wrangler/
+
+# Editors and OS files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Secrets never go in the repository
+.env
+.env.*
+*.keystore
+*.jks
+keystore.properties

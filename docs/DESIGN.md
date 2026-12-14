@@ -1,0 +1,670 @@
+# WeKids design notes
+
+Letters, numbers, pictures and colours on a fridge door, in five languages.
+Built for a 3–6 year old with a grown-up nearby.
+
+WeKids is a WEFIK product, served at [wekids.wefik.world](https://wekids.wefik.world).
+
+---
+
+## What's in it
+
+**It opens like an app.** The first screen is a home menu: one big card for
+each module — Letters, Numbers, Pictures, Colors, Shapes, Body, Actions,
+Feelings, Opposites, Where? and Play. A card opens its module. The yellow ←
+in the top-left corner goes back one level. Pictures and Play have one more
+level: Pictures opens on a list of nine shelves, each with a photograph, and
+Play opens on a list of games. The browser's back button and Android's back
+gesture do the same as ←.
+
+**Languages.** The board speaks five: English, বাংলা, Español, Français and
+العربية. Letters, numbers and the body screen are in whichever one is chosen,
+one at a time, with a switch across the top; the switch only appears when more
+than one is switched on. Pictures, colours, shapes and Play are in English
+whatever is chosen.
+
+The first time it opens it asks which ones to switch on, with the device's own
+language already ticked and a **Start** button that works without anything being
+touched. After that it lives in the grown-ups panel, and a language switched off
+keeps its stars — off is not reset.
+
+A language is only offered if the device can actually say it. বাংলা, Español
+and Français always can, because they are recorded. English prefers the device's
+own voice, and if that voice is missing — a television browser is the usual case
+— it plays a spoken-name file instead, so the board is never silent. Arabic is
+always offered too, because its letter names are recorded; its numbers and body
+parts use the device's Arabic voice when there is one, and say nothing rather
+than mispronounce when there isn't.
+
+**Letters** — 26 in English, each with its lowercase partner, a word and a
+picture. Tap a tile and it says the letter and the word out loud. The other
+alphabets sit behind the same switch on the same screen: 47 বর্ণ, 27 Spanish
+letters with Ñ where the Real Academia puts it, 26 French, 28 Arabic. Only ever
+one of them at a time, never one glossed under another.
+
+*বর্ণ* is eleven স্বরবর্ণ and thirty-six ব্যঞ্জনবর্ণ, each with the word it
+starts and a picture of it — অ, অজগর; আ, আম; ঘ, ঘড়ি. Tapping one plays two
+**real recordings** back to back, the letter and then the word, in the same
+speaker's voice. Nothing on the screen is labelled in English while it is
+showing, the hints included.
+
+*Arabic* tiles show the letter in its isolated form — أ, ب, ت — with its
+English name (Alif, Ba, Ta) printed underneath on the browsing grid but not in
+the game. Tapping one plays a Lingua Libre recording of the letter's Arabic
+name: ألف, باء, تاء. Arabic TTS reading أ as a bare glottal stop teaches
+nothing; the name is the lesson. There are 28 letters in dictionary order.
+
+**Numbers** — 1 to 20, behind the same switch and in the same five languages.
+Tapping a number says its name and lays out that many pictures, so the quantity
+is visible next to the numeral. ১ to ২০ shows the same panel with the script
+changed; the counting pictures are deliberately identical, because counting is
+the part that doesn't change between languages. The Bangla words are recordings
+— এক, দুই, তিন. Arabic numbers use the Eastern Arabic digits (٧ from ٠١٢٣٤٥٦٧٨٩)
+derived from the Western ones, because a child learning Arabic meets those in
+the classroom — not the Western 7 that only shares an ancestor with ٧. Arabic
+number names use the device's Arabic voice when it has one, and say nothing
+rather than mispronounce when it does not.
+
+**Pictures** — 24 fruits, 12 vegetables, 12 clothes, 16 vehicles, 23 animals,
+19 birds, 12 flowers, 32 things around the house and 19 jobs, all as **real
+photographs**, two big ones per row. Fruits, vegetables, clothes, vehicles,
+flowers and household things say only their name — "Lemon." "Car." Nothing else.
+Animals say their name and then the animal: most of them play a **real
+recording** — an actual cow, goat, frog, lion, elephant, donkey, bear, fox.
+Mouse and snake have no recording worth having, so they say the noise instead —
+"Mouse. Squeak." A rabbit, a turtle and a fish stop at the name.
+
+The panda, the zebra and the fish are on that shelf because they are on the
+letter board — P is for Panda, Z is for Zebra, F is for Fish — and an animal a
+child meets under a letter should be findable where the animals live.
+
+Birds are their own shelf, and the duck, the chicken, the owl and the penguin
+moved onto it — a shelf a child browses has to mean what it says, and those four
+were the only birds sitting under Animals. The recordings came with them, so the
+duck still quacks. The crow, the pigeon, the sparrow, the woodpecker, the
+parrot, the myna, the cuckoo, the kingfisher, the swan, the flamingo, the
+goose and the turkey play real recordings. A peacock's scream and an eagle's
+cry are not sounds a three-year-old repeats, so those birds give their name and
+stop. An ostrich has no recording here, so it stops at the name as well.
+
+Jobs is a shelf a young child needs early: a doctor, a nurse, a teacher, a
+dentist, a firefighter, a police officer, a pilot, a farmer, a chef, an
+engineer, a plumber, a carpenter, an electrician, a mechanic, a painter, a
+barber, a fisherman, a scientist and an astronaut. Each one says its name and
+stops — "Plumber." What the job does is printed under the name, for a grown-up
+to read out when it helps: "A plumber mends the pipes." Spoken on every tap it
+would turn a tap into a lecture, which is the same reason a shape says
+"Triangle" and leaves the corner count on the page. Every line is about the job
+rather than the person in the photograph, because the photograph is one plumber
+and the word is all of them.
+
+Every shelf is opened from the shelf list, by its photograph — an apple for the
+fruit, a lion for the animals. Nine small emoji in a strip were too small to aim
+at and too alike to tell apart, and the bird emoji draws as a grey blob on some
+devices. A photograph is what the shelf holds, so it is what a child picks.
+The nine cover photos load when Pictures opens, not when the board does.
+
+Each shelf has a **Shuffle** button beside the hint. A shelf that never moves
+gets learned as an order rather than as a set of pictures — the apple is first
+and top-left every time, and a child who has met it twenty times can find it
+with the photograph covered up. Shuffle moves the furniture, so what is left to
+go on is the picture. The tiles on screen are reordered rather than rebuilt, so
+nothing is downloaded twice, no photograph blinks, and the ticks stay on the
+tiles that earned them. The new order lasts as long as the page is open;
+tomorrow starts from the written order again, which is the one a grown-up
+naming things down the shelf can follow.
+
+**Colours** — 11 of them. Tapping one paints the whole page that colour, rings
+the tile you picked, and says just the word: "Green." The name shows above the
+grid so the written word goes with it.
+
+**Shapes** — 12 of them, from circle and triangle up to pentagon, hexagon and
+crescent. Tap one and it draws itself: the outline walks round the path, the
+colour floods in behind it, then a white dot lands on each corner in turn. The
+voice says the name and stops — "Triangle." The corner count and the examples
+stay on the panel to be read.
+
+**Body** — a figure standing there to be poked. Tap the nose and a red ring
+lands on it, the rest fades, and the voice says "Nose." 18 parts, from head and
+hair down to knees, feet and toes; under the figure the same 18 as words, for
+the ones a finger has trouble finding. The same switch as the letters and the
+numbers puts the whole screen into another language — নাক, হাত, পায়ের আঙুল,
+spoken by a real Bangla speaker; Nariz, Mano, Dedos del pie from files — and
+the choice is the board's, remembered across all three screens.
+
+**Actions** — 15 photographs of animals doing something: a dog running, a
+squirrel eating, a cat asleep, two monkeys hugging. Tap one and it says the
+word — "Running." — with "The dog is running." printed under it for a grown-up
+to read out. Verbs are what turn "dog" into "dog running", the two- and
+three-word sentences a three-year-old is building. Animals, not people, so that
+none of the photographs is somebody else's child.
+
+**Feelings** — seven drawn faces: happy, sad, angry, scared, surprised, sleepy,
+silly. Drawn, like the shapes, because a frown has to be a frown at any size,
+and a photograph of a crying child is not something to tap for fun.
+
+**Opposites** — eight pairs, each word beside its opposite on the grid: big and
+small, fast and slow (the elephant, the mouse, the rabbit and the turtle from
+the shelves), up and down, full and empty, open and closed, long and short, hot
+and cold, day and night. The panel shows the word with its partner dimmed next
+to it, because "big" only means something beside "small".
+
+**Where?** — a red ball in six places: in the box, on the table, under the
+table, next to the box, behind the box, in front of the box. "On" and "under"
+use a table, because under a box sitting on the floor is nowhere. This one says
+the whole phrase — "Under the table." — because "under" on its own is a word a
+child can't picture.
+
+**Letter sounds.** The letters screen has a second switch, ABC or *a·b·c
+sounds*. In sounds, B says "buh, buh, ball" instead of "bee, ball", and the
+panel shows *says /b/*. English only. The device voice reads a spelling of the
+sound, which is close but not right: "buh" has a vowel that /b/ doesn't. A
+grown-up recording fixes that (see *Your voice*).
+
+**Your voice.** In the grown-ups panel, *Show the red ● record button* puts a
+third button next to 🐢 and 🎤. Tap a tile, tap ●, say the word; from then on
+that tile speaks in your voice, and 🐢 slows your recording down instead of the
+device voice. The game still asks its questions in the device voice. One
+recording per tile per language, and letter sounds are kept apart from letter
+names. A child copies a grown-up better than a device, and only a person can
+say a letter sound cleanly. The recordings stay in this browser's storage
+(IndexedDB, database `wekids-voice`) and are never sent anywhere; *Delete my
+recordings* removes them all.
+
+**Play** — "Find the lion" with four big tiles to choose from. Ten rounds, each
+ending in confetti and a stretched "Yaaay!". Letters, numbers, pictures,
+colours, shapes, body, sounds, actions ("Who is sleeping?"), feelings ("Who is
+sad?"), opposites ("Which one is full?"), where ("Find the ball under the
+table"), or a mix. Wrong taps just wiggle and cost nothing; there's no way to
+lose. The game list shows a symbol on every card, because a child who can't yet
+read "Shapes" can still pick one.
+
+**Sounds** is the listening game. It plays a real recording — a moo, a quack, a
+caw — and asks "Who makes this sound?" with four photographs. It asks only about
+the animals and birds that have a recording; a spoken "moo" would be the answer
+said out loud. A right answer says the name and plays the sound again, so the
+two go together.
+
+**🐢 Say it slowly.** On every screen that names things, a turtle sits at the
+bottom right. It claps the word on the panel out in beats — *Ba · na · na*, a
+drum on each beat, a chip lighting up for each — and then says the whole word at
+half speed. Beats are what a three-year-old can hear and copy; a word at full
+speed is a blur. Only English has a beat list (`SYLLABLES` in `../app.js`). The
+other languages get the same recording or voice at 60 % speed, with no beats.
+Any other tap puts the voice back to full speed.
+
+**🎤 Say it with me.** Next to the turtle. It beeps, records the child, stops
+when they stop talking (or after four seconds), and plays their voice back, then
+the board's. That is the whole exercise: their word next to the model. Nothing
+is scored. Speech recognition is poor on toddler speech, and r, l, th, s, z, sh
+and v are not expected to be right until five to seven, so marking a child wrong
+would be marking them three. Each take earns a star. The take is kept in memory
+for one playback; nothing is saved or sent. The mic is let go of as soon as the
+take ends, because on an iPhone an open mic moves the sound to the quiet
+earpiece. The 🎤 is hidden where the browser can't record — opened from
+`file://`, or a browser with no `MediaRecorder` — and both buttons hide when
+the sound is off.
+
+The ⚙ button shows stars earned and how much of each set has been explored,
+plus a reset, plus the release version and links to privacy.html and
+credits.html. It opens only when **held** for a second — a ring fills while it
+is held. The 👁 focus button works the same way. A tap shows "Hold me" and does
+nothing else. Both sit at the top of a screen a child pokes all day, and one
+tap used to open the reset or hide the way out. A child taps; a grown-up holds.
+
+---
+
+## Deliberate choices
+
+**Nothing opens over the page.** Every screen keeps a panel above its grid that
+updates in place, and colours repaint the page itself. A modal meant every tap
+had to be undone before the next one; now a child can tap twenty things in a row
+without meeting a close button. Tapping the panel repeats it. The only thing
+that still opens over the page is the grown-ups panel, which isn't for the child.
+
+The body screen is the one panel that doesn't sit at the top reporting what was
+tapped, because there it *is* the thing being tapped. It stands up straight and
+takes the room, with the name underneath the figure where a caption goes.
+
+**Language is a switch, not a tab.** বাংলা used to be a tab of its own, sitting
+beside Letters and Numbers. That works for exactly two languages and then runs
+out of room — eight tabs was already the most a phone could carry, and a third
+language would have been a ninth. So language stopped being a place and became a
+dimension inside the screens that have it. Seven content modules now, and adding
+a language costs none.
+
+The rule this was protecting is untouched, because the rule was never "separate
+tabs". It is that **only one language is ever on the screen**: the tiles carry
+নাক or "Nose" or "Nariz", never নাক under "Nose", because a word in the corner
+of another word's tile is a subtitle, and the subtitle is the part that gets
+read. A switch keeps that as well as a tab did. Hanging ৭ under a 7 is what
+broke it, and nothing here does that.
+
+It also means the two things that looked like the same decision made twice are
+now actually one decision made once. The body screen always switched language
+and the numbers never did, on the grounds that ৭ and 7 are two ways of writing
+one thing while a nose is not a way of writing anything. That distinction was
+real but it was an argument about *subtitles*, and it was answering it with
+*navigation*. A switch changes the whole screen at once, which is what a tab
+did; so the choice between them was only ever about how many languages the board
+could hold.
+
+**The switch shares a line with the hint.** Stacking them put three bands above
+every grid — a switch, a line of text, and the panel — and on a desktop that was
+a quarter of the window gone before the first tile. They are now one band that
+wraps back into two rows on a phone, where both were full-width anyway. At
+1440×900 the first tile moved up 56 pixels and all twenty numbers fit on screen,
+where before nineteen and twenty were below the fold.
+
+The counting pictures still take their own line and still hold one height
+whatever the count. A panel that grew by half between 8 and 9 would shove the
+whole grid down under a finger that was already reaching for the next tile.
+
+**Switching keeps your place.** Flipping the switch doesn't reset the panel to
+the top of the alphabet — the same position on the chart, the same number, the
+same body part. 7 becomes ৭ and is still seven. Standing on the same thing and
+hearing it named twice is the whole point of doing this on one screen. Where the
+alphabets are different lengths — 47 বর্ণ against 26 English letters against 28
+Arabic — a position off the end of the shorter one lands on its last tile rather
+than nowhere.
+
+Nothing is spoken when the switch is flipped. It's a grown-up reaching over, and
+reading the new label back at the child turns a change of label into an answer
+to a question the child didn't ask. The panel is right there to be tapped.
+
+**A language is a row in a table.** `LANGS` in `../app.js` holds everything that
+differs between them: an alphabet, twenty number names, a name for each body
+part, what voice says it, and where its colours start in the palette. Adding one
+is adding a row. Nothing else in the app knows how many there are.
+
+The `letterId` and `numberId` functions in that table are load-bearing and must
+not be tidied. A tile's id is what `state.seen` remembers, so the English letters
+are still `LA`…`LZ` and the Bangla ones still `BL0`…`BL46` — the shapes they had
+before there was a registry. Renaming them would silently empty every board
+already in use.
+
+Each language also starts at its own point in the six-colour palette, so two
+alphabets never run the same sequence of colours down the grid and invite being
+read as translations of each other.
+
+**Bangla is a human recording; Español, Français and Arabic are not, and that
+says something true about those languages.** Almost no device ships a `bn`
+voice; handed সাত an English engine either stays silent or guesses badly. So all
+86 letter clips, 20 numbers, 18 body parts and the kitchen vegetable names are
+files — a real person, the same voice every time, on every device, offline.
+Español and Français are also spoken from files (`sounds/voice/es/` and
+`sounds/voice/fr/`) so that a tablet with no Spanish or French voice can still
+offer those languages. Arabic is spoken by the device's own Arabic voice when it
+has one (letters from Lingua Libre recordings in `sounds/arabic/names/`; numbers
+and body parts from the device voice), and the language is not offered where
+the device has no Arabic voice at all — a confident mispronunciation is worse
+than silence.
+
+**A language the device can't say isn't offered.** A tablet with no Arabic voice
+would hand the words to an English engine and mispronounce them confidently,
+which is the same wrong-answer-said-confidently that the Bangla letters refuse
+to give. The picker greys it out and says which voice is missing — it's a system
+setting, not something this page can install. The check waits for the voice list
+to load before the picker opens, because answering that question wrongly for a
+tick and then correcting itself is worse than opening a moment later. If a voice
+turns up late, the language appears on its own.
+
+**Spanish first, then French.** Spanish is the best-behaved alphabet in Europe
+for a child learning that letters make sounds — five vowels, one sound each, and
+they stay that way. French is the opposite and was added second for that reason;
+its Q and U are the two every French chart has to work at, and *quille* and
+*usine* are at least things a finger can point at. W is a borrowed letter in
+Spanish and every chart reaches for a foreign word, so this one uses *wifi*.
+
+**Arabic runs right to left.** The whole screen — the grid, the hints, the panel
+— flips its reading direction when Arabic is selected. The tiles remain in
+dictionary order (أ first), but the grid starts on the right. Eastern Arabic
+numerals (٧) are used throughout the Arabic screen, derived from the Western
+ones by a table lookup rather than hand-typed, because twenty hand-typed strings
+per script is twenty chances to put ٩ where ٨ should be.
+
+**The first-run picker is a wall between a child and the tiles**, so it is built
+to be got past. The device's own language is already ticked, English is always
+on, and **Start** works without anything being touched. A board that was already
+in use before any of this never sees it at all: the old save is carried across,
+and the choice is counted as already made. The picker is in the grown-ups drawer
+for whoever wants it.
+
+The last language on can't be switched off — a board with no words on it isn't a
+board — and that row says so rather than just refusing.
+
+**The game stays in English.** Rounds are asked out loud — "Find the number
+seven" — and a Bangla set would mean an English sentence wrapped round a Bangla
+numeral, which is the mixing the switch exists to avoid. Asking properly means
+asking in Bangla, which needs the voice that most devices don't have. The
+language switch doesn't reach it either: Play asks "Find the feet" whichever
+language the board is in, because a recording can name a part but can't ask a
+question about it.
+
+Spanish and French *could* carry it, being spoken from files — an `es` file can
+ask "Encuentra el león" properly. It still doesn't, because only three of the
+seven things Play asks about have Spanish words at all. A Spanish game that can
+ask about letters, numbers and elbows but not about lions, circles or the colour
+red is a worse game than an English one that asks about all seven. Translating
+the 125 pictures is what would change that, and it is a much bigger job than
+translating an alphabet.
+
+**Eight Bangla letters carry no word.** ঙ, ঞ, ণ, য, ড়, ঢ়, য় and ৎ sit inside
+words rather than starting them, so those panels show the letter and stop. Every
+alphabet chart solves this by reaching for a word no child will ever say, and
+that teaches the wrong thing confidently. Saying less is the honest option. ং,
+ঃ and ঁ aren't on this screen at all: they're marks, not letters — nothing
+starts with one, none can be said on its own, and there is no recording of one
+anywhere, because there is nothing to record.
+
+**A letter is two clips, not one.** The letter, then the word it starts —
+played back to back, with the second only starting if the first finished. Two
+files because Lingua Libre recorded them separately, and the gap between them
+is the breath a person leaves anyway. A child tapping ক then খ hears খ, not কলা
+arriving over the top of it.
+
+**The Bangla is set in Baloo Da 2**, the Bengali member of the same family as
+the chunky uppercase — same hands, same weight — so ৭ on a tile looks like it
+belongs on this fridge door and not like the system font stepped in. Neither
+Baloo 2 nor Andika covers Bengali at all.
+
+**The Bangla is recorded, not synthesised.** The first build asked the browser
+to say এক and got English, because speech comes from whatever voices are
+installed and almost no device ships a `bn` voice — handed "সাত", an English
+engine either stays silent or guesses badly. That's not a setting to fix; it's
+the reason a Bangla screen can't use the same machinery as the English one. So
+the twenty words are audio files, exactly like the animal noises: a real person
+saying the word, the same voice every time, on every device, offline.
+
+The speech engine is the safety net for a clip that won't play at all — the
+device's own Bangla voice if it has one, and for the numbers, failing that, the
+English name, because a tile that makes no sound when a three-year-old taps it
+is a broken tile. A letter has no such fallback: no English letter is অ, and
+reading out "o" would be a wrong answer said confidently. The tap still pops and
+the tile still ticks.
+
+Two things that look like failure aren't and don't trigger it: a browser
+refusing to play audio before the first tap, and a clip cut short because the
+next tile was already tapped. A child tapping ৭ then ৮ hits the second one
+constantly, and treating it as a failure would say "seven" over the top of আট.
+
+**Fifteen of the twenty Bangla numbers are one voice.** Lingua Libre — the
+Wikimedia project these come from — has no তেরো, পনেরো, সতেরো, আঠারো or উনিশ
+from the speaker who recorded the rest, and no single contributor has recorded
+all twenty. Five words in a second voice is the smallest seam available. All
+twenty are CC0.
+
+The alphabet came out better: eighty-four of its eighty-six clips are the same
+speaker as most of the numbers and all of the body parts, and the two that
+aren't are words rather than letters — ঊষা and খরগোশ. Where a letter's obvious
+word had no recording at all, the word moved rather than the seam: ঝ takes
+ঝুড়ি, a basket, instead of a ঝর্ণা nobody has recorded.
+
+**The body words are recorded too**, for the reason the numbers are, from the
+same speaker for sixteen of the eighteen. Two of them are joined clips: Bengali
+has no one-word name for the flat of the foot or for a toe, so *feet* is পায়ের
+then পাতা and *toes* is পায়ের then আঙুল, cut together the way the pig is three
+oinks joined. Two pairs are kept apart that colloquial Bangla runs together —
+হাত is the hand and বাহু the arm above it, পা is the leg and পায়ের পাতা the
+foot at the end of it — because a child being asked to point needs them to be
+different places. All eighteen are CC0. The Spanish and French names for the
+same eighteen parts are read from files, and keep the same two pairs apart for
+the same reason.
+
+**Each colour carries two values.** `hex` is the true colour and fills the page,
+because a gradient over it would teach the wrong colour. `ink` is a darkened
+version used for the name, which has to stay readable on a white panel — yellow
+and white need it. Each colour also declares whether page text on it should be
+light or dark, so black and white both work.
+
+**The lowercase letters are set in Andika**, a typeface designed for literacy
+learners. It has the single-storey `a` and `g` that children are actually taught
+to write — most rounded "kid fonts" use the two-storey printer's forms, which
+don't match what a child puts on paper. The chunky uppercase is Baloo 2.
+
+**Colours are stable on the grid, shuffled in the game.** On the letters screen
+a letter always wears the same colour so it becomes recognisable. In the game
+they're reshuffled every round, so a child has to read the letter instead of
+remembering "the purple one". For the same reason, picture tiles show their name
+on the browsing grid but not in the game. Colour rounds are the exception —
+there the colour is the question, so those tiles keep their true colour.
+
+**Each game round draws all four choices from one category.** Picking "red" out
+of a letter, a lion and the number 7 isn't a choice, it's a riddle. "All" varies
+the category between rounds instead of mixing them inside one.
+
+**The shapes are drawn, not pictured.** A photograph of a triangular thing is a
+photograph first and a triangle second, and emoji shapes are cartoons with soft
+corners. Each shape here is an SVG path in a 100×100 box, so a right angle is a
+right angle at any size. That also means the corners are known coordinates —
+which is where the counting dots come from, one per vertex, rather than being
+drawn on by hand.
+
+**A star has ten corners but five points.** That's what a child counts, so the
+star declares which vertices to dot and what to call them. Circles, ovals,
+hearts and crescents declare no corners at all, and say so out loud — "no
+corners" is a fact about a circle worth learning, not a missing field.
+
+**Picture tiles have white faces.** A red apple on a red tile disappears. The
+colour moves to the rim and bottom edge, so the tiles still look like tiles and
+keep a colour identity, but the photo always reads clearly.
+
+**A shelf of photographs is built when it is first looked at.** All nine of them
+at start-up would be a hundred-odd `<img>` elements and several megabytes of
+photographs, asked for before a child had tapped anything, on tabs they might
+never open — a browser fetches an image the moment the element exists, even on a
+screen hidden with `display: none`, because deferring it needs a layout box and
+a hidden screen hasn't got one. `loading="lazy"` doesn't help there and is kept
+for what it does help with: the things at home that are below the fold of the
+shelf you *are* on.
+
+Opening the board now costs 0 photographs and about 350 kB. Opening Pictures
+costs the shelf you land on. Nothing is lost by waiting — a shelf built late
+reads `state.seen` and arrives already knowing what the child has met — and the
+whole set is still there to be had deliberately, from the download in the grown-
+ups panel.
+
+**The photos are real, and large.** Emoji are cartoons, and a postage-stamp
+animal is no easier to recognise than a cartoon one — so the pictures grid runs
+two big photos per row. Every fruit and animal, and most of the birds, is the
+lead image of the matching Wikipedia article, which makes it a vetted,
+representative picture rather than whatever a text search turned up. If a photo
+ever fails to load the emoji stands in, so a missing file never leaves a hole.
+
+**Four birds were picked by hand.** A lead image is the encyclopaedia's idea of
+the species, and for four of them that isn't the bird a child means. "Peafowl"
+leads with a peacock standing about, tail trailing — but a peacock, to a
+three-year-old, is the fan. "Myna" and "ostrich" lead with two birds and three.
+The parrot's lead has it small among leaves. Those four came off Wikimedia
+Commons against one rule: one ordinary bird, big in the frame. The generic
+parrot, myna and crow are the green parakeet, the myna and the house crow a
+child commonly sees outside, not whichever species an encyclopaedia leads with.
+
+**The flowers are hand-picked too, for the same reason as the household
+things.** Article leads illustrate a genus, not the flower a child meets:
+"Bellis perennis" leads with two small daisies on a mossy rock, and "Narcissus"
+with a hillside of white poet's narcissus when a daffodil, to a child, is the
+big yellow trumpet. Each of the twelve is one ordinary flower, filling the
+frame, in the colour the child expects.
+
+**The jobs are not from Wikipedia at all.** An encyclopaedia illustrates
+"physician" with a Victorian surgeon and "mail carrier" with a 1969 retirement
+photograph — accurate, and not a picture of a job to a three-year-old. The
+nineteen were found through Openverse and Wikimedia Commons against one rule,
+with one addition: the person has to be wearing what the job wears. The coat and
+the stethoscope, the helmet and the hose, the toque, the hard hat, the orange
+launch suit. That is the part a child reads before the face.
+
+Two jobs a young child asks about aren't there yet. Nothing free and current
+shows a postman or a tailor clearly enough to be worth a tile, and a photograph
+that has to be explained teaches nothing. They go in the day a good picture
+turns up.
+
+**The household photos had to be picked by hand.** The same trick fails on
+objects: Wikipedia leads "Chair" with a Chippendale, "Book" with the Gutenberg
+Bible and "Table" with a gilded baroque console. Those are the right pictures
+for an encyclopaedia and the wrong ones for a three-year-old, who needs the
+ordinary example. Each was chosen off Wikimedia Commons against one rule — one
+plain instance of the thing, big in the frame. It's also why `bed` shows a whole
+bed in a room rather than a close-up of bedding, which would have been
+indistinguishable from `pillow` sitting right next to it.
+
+**The body is one drawing you tap, not eighteen pictures you browse.** Every
+other section answers "what does this look like", but a child already knows what
+an ear looks like — what they're learning is where it is, and only a whole body
+can say that. The first build showed the parts as a grid of close-ups, and it
+was the one section that taught nothing: cropped to the part, a shoulder, an
+elbow, a knee and a hand are four identical tan circles, and pointing at a tile
+is not pointing at yourself. So the figure became the screen. It's drawn big,
+and you touch it where the part is.
+
+It also solves a problem photographs have here: there is no decent,
+child-appropriate isolated picture of a shoulder, a tummy or a back. The drawn
+figure wears shorts and gets asked about the tummy the way any toddler does.
+
+**The tap targets are a second, invisible drawing.** A nose is nine pixels of
+path, an arm is a stroke with no fill at all, and a toe is smaller than the
+finger reaching for it — nothing in the drawing is its own hit area. Over the
+figure sits a set of unpainted shapes, round and generous, hit-tested front to
+back so the smaller thing always wins: the centre of a leg is a knee, the centre
+of an arm is an elbow, the centre of a mouth is teeth. A child reaching for a
+knee is not reaching for a leg.
+
+**The words are underneath, as words.** Teeth are inside a mouth and hair is on
+top of a head; a finger can't always separate them, and eighteen names is also
+eighteen chances to see the word. Tapping one rings the part on the figure —
+the same thing the tap does, from the other direction.
+
+**In the game, every choice is the whole figure.** Four of them side by side,
+each ringed somewhere different, and "Find the elbow" means picking the ring in
+the right place. Four close-ups would have been four tan circles again — the
+question is *where*, so the answer has to be a place.
+
+**The household things say only their name.** A fruit earns a sentence because
+"yellow and very sour" is something a child can go and check against the real
+lemon. A chair is just a chair. The list carries no third field for them, and
+the code reads that absence: no sentence in the panel, and the voice stops after
+the word.
+
+**The vegetables have Bangla kitchen names.** The twelve vegetables on that
+shelf are ones a child meets in a Bengali-speaking household — eggplant, okra,
+bottle gourd, bitter gourd. When the board is set to বাংলা the tile shows and
+speaks the kitchen name: বেগুন, ঢেঁড়স, লাউ, করলা. These are recorded clips in
+`sounds/bangla/veg/`. In every other language the shelf is in English as usual.
+
+---
+
+## Sound
+
+Two kinds. Speech prefers the browser's built-in voice (Web Speech API). When
+that voice is missing, English plays a spoken-name file from
+`sounds/voice/en/` instead — the same words, already on the device, so a
+television that has no speech engine is never silent. Español and Français are
+spoken from files in `sounds/voice/es/` and `sounds/voice/fr/` the way বাংলা
+already was, so those languages work on a tablet that has no Spanish or French
+voice installed.
+
+The other recordings are real audio files in `sounds/`: the animal and bird
+noises, the twenty Bangla number words in `sounds/bangla/`, the eighteen Bangla
+body parts in `sounds/bangla/body/`, the eighty-six letter and word clips of the
+বর্ণমালা in `sounds/bangla/letters/`, the kitchen vegetable names in
+`sounds/bangla/veg/`, and the twenty-eight Arabic letter-name clips in
+`sounds/arabic/names/`. All of them are trimmed and levelled to the same
+loudness so none startles anyone. Sources and licences are in
+[`../sounds/CREDITS.md`](../sounds/CREDITS.md); the photos have their own in
+[`../photos/CREDITS.md`](../photos/CREDITS.md).
+
+The 🔊 button mutes everything. If a tablet stays silent, tap the screen once
+first — mobile browsers block audio until the page has been touched.
+
+---
+
+## Installing it
+
+It's a PWA. On Android and desktop Chrome the browser offers to install it, and
+the grown-ups panel has an **Add to home screen** button that triggers the same
+prompt. On iPad and iPhone there's no prompt to offer — Safari only has Share →
+Add to Home Screen — so the panel's button stays hidden there.
+
+Installed, it opens with no address bar, its own icon and its own name.
+
+**Keeping it offline.** The service worker (built from `../app/src/sw.ts`) caches
+the shell — the page, the CSS, the scripts, the fonts — the first time it loads,
+so the app opens with no signal at all. The shell cache is named
+`wekids-shell-<hash>` where the hash is derived from the list of precached URLs;
+the media cache is `wekids-media`, the fonts cache is `wekids-fonts`, and
+`wekids-absent` holds URLs the server confirmed it doesn't have. Devices that
+downloaded photographs under the old caches (`magnet-media`, `magnet-fonts`) have
+those renamed to the current names on activation, so nothing downloaded before
+the rebrand is lost.
+
+The photographs, the animal recordings and the spoken-name files are cached as
+they're tapped, which means a child who has never met the flamingo can't meet it
+on a plane. So the grown-ups panel has a **Download the photos and sounds** button
+that fetches all of them on purpose, with a progress bar, and says "All of it is
+on this device" when it's done.
+
+The list it downloads is built in `mediaUrls()` from the same arrays the tiles
+are drawn from, so adding a photograph adds it to the download too. There is no
+second list to keep in step. It also follows the languages: only the ones
+switched on, and of those only the ones spoken from files, so a device with
+বাংলা switched off is never asked to download 1.5 MB of it. English spoken-name
+files come with the board because English is always on; Español and Français add
+theirs only when those languages are switched on.
+
+**Progress and recordings.** Stars, explored items, the mute setting, which
+languages are switched on and which one the board is in are saved under the
+localStorage key `wekids-v1` (migrated once from the old key on first run after
+the rename). Grown-up voice recordings live in the IndexedDB database
+`wekids-voice`. Nothing leaves the device; there are no accounts, servers, or
+ads.
+
+**Releasing a change.** The Vite build names every script, stylesheet and font
+after its contents, so there is nothing to bump. A new release installs in the
+background and takes over at once; the page itself is still the old release
+until the next time it goes out of sight — the tablet put down, the app switched
+away — at which point it reloads quietly and comes back as the new release,
+without ever pulling the board out from under a child mid-tap.
+
+A board left open on a tablet never navigates, and a browser only looks for a
+new worker on navigation. Coming back to it checks for a new release at most
+once an hour when it becomes visible again.
+
+The media cache is never versioned, because a photograph named for its subject
+should never change. That holds right up until one turns out to be wrong —
+`rose.jpg` was a sweetbriar, five flat pink petals, nothing a child would point
+at and call a rose. Replacing a picture in place leaves the old one on every
+device that already has it, so `STALE_MEDIA` in `../app/src/sw.ts` names the
+files to drop; the worker deletes them once on activation and they are refetched
+on the next look. An entry can be removed a release or two later. Changing the
+file's *name* would be worse — a tile's slug is what `state.seen` remembers.
+
+---
+
+## The brand mark
+
+`brand/` holds the artwork sources; `npm run brand` (`brand/render.mjs`)
+redraws every PNG.
+
+The WeKids symbol is two tiles leaning on each other. The big one — blue,
+carrying a hand-drawn W — is the grown-up: "We". The small one — amber, carrying
+a star — is the child, and the stars they earn. Together they are the name. At
+512 px the shadow under the big tile and the slight tilt of each make them read
+as physical objects propped against something, the same visual language as the
+rest of the board.
+
+The favicon is the W tile alone. At 16 real pixels, two tiles pressed together
+are mush; one tile and one clear letter is the smallest thing that reads. Sources
+are in `../brand/`: `wekids-mark.svg` (launcher, PWA and Apple icons),
+`wekids-favicon.svg` (W tile for 16–64 px), `wekids-monochrome.svg` (single
+colour for Android themed icons), `wekids-logo.svg` (the full lockup for
+documents), `og.html` (the 1200×630 social card).
+
+The social card carries the name, the WEFIK domain and the five language names
+in their own scripts, exactly as the app does. It is screenshotted by
+`brand/render.mjs` from a headless Chromium (the project's own Playwright
+install), so the card and the app look like the same object.
+
+The `/icons/` folder is served `immutable` for a year. Any redraw must land
+under new filenames — `icons/wekids-*` — and update `index.html` and
+`manifest.webmanifest` to point to them, or the redraw reaches new visitors only.

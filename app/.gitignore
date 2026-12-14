@@ -1,0 +1,5 @@
+node_modules/
+dist/
+# Generated on every dev and build run by scripts/sync-public.mjs, from
+# the files in the repo root. Edit those, not these.
+public/

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t">
+  <title id="t">WeKids</title>
+  <rect x="24" y="24" width="464" height="440" rx="104" fill="#1F4FA8"/>
+  <rect x="24" y="24" width="464" height="420" rx="104" fill="#2E6BD4"/>
+  <path d="M110 128 L174 340 L256 186 L338 340 L402 128" fill="none" stroke="#fff" stroke-width="62" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

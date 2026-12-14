@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t">
+  <title id="t">WeKids</title>
+  <defs>
+    <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="#fff"/>
+      <path transform="rotate(-7 194 202)" d="M108 142 L148 268 L194 178 L240 268 L280 142" fill="none" stroke="#000" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+      <path transform="rotate(9 375 357)" d="M375.0 314.0 L386.8 342.8 L417.8 345.1 L394.0 365.2 L401.5 395.4 L375.0 379.0 L348.5 395.4 L356.0 365.2 L332.2 345.1 L363.2 342.8 Z" fill="#000" stroke="#000" stroke-width="9" stroke-linejoin="round"/>
+      <rect x="300" y="282" width="150" height="150" rx="36" transform="rotate(9 375 357)" fill="none" stroke="#000" stroke-width="24"/>
+    </mask>
+  </defs>
+  <g mask="url(#cut)" fill="#000">
+    <rect x="56" y="64" width="276" height="276" rx="62" transform="rotate(-7 194 202)"/>
+    <rect x="300" y="282" width="150" height="150" rx="36" transform="rotate(9 375 357)"/>
+  </g>
+</svg>

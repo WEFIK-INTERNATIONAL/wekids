@@ -1,0 +1,35 @@
+{
+  "name": "wekids",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WeKids — letters, numbers and first words for ages 3–6, in five languages. An installable PWA with an Android TWA. A WEFIK product.",
+  "author": "WEFIK",
+  "license": "UNLICENSED",
+  "homepage": "https://wekids.wefik.world",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/WEFIK-INTERNATIONAL/wekids.git"
+  },
+  "scripts": {
+    "setup": "npm ci && npm --prefix app ci && npx playwright install chromium webkit",
+    "dev": "npm --prefix app run dev",
+    "build": "npm --prefix app run build",
+    "preview": "npm --prefix app run preview",
+    "typecheck": "npm --prefix app run typecheck",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "npm --prefix app test",
+    "test:e2e": "playwright test",
+    "test:chromium": "playwright test --project=wekids-chromium",
+    "test:ios": "playwright test --project=*iphone* --project=*ipad*",
+    "test:ui": "playwright test --ui",
+    "brand": "node brand/render.mjs",
+    "android:assetlinks": "node android/scripts/assetlinks.mjs",
+    "android:build": "cd android && ./gradlew assembleDebug bundleRelease"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.40.0"
+  },
+  "engines": {
+    "node": ">=20.19"
+  }
+}

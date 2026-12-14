@@ -1,0 +1,32 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "wekids",
+  // The Cloudflare account is not written here: wrangler takes it from
+  // `wrangler login` or CLOUDFLARE_ACCOUNT_ID, so the repository does
+  // not carry anyone's account id.
+  "compatibility_date": "2026-08-19",
+  // The site is the Vite build in dist/, not the repo root. Wrangler
+  // runs this before every deploy and every preview upload, on
+  // Cloudflare's Workers Builds too, so dist/ is never stale or missing.
+  "build": {
+    "command": "npm ci --prefix app && npm --prefix app run build"
+  },
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    // A missing file is a 404, never the app. With a single-page
+    // fallback a missing sound came back as index.html with a 200, and
+    // the service worker filed it as that sound for good.
+    "not_found_handling": "404-page"
+  },
+  // A custom domain needs wefik.world to be a zone on the account;
+  // Cloudflare makes the DNS record and the certificate itself. The
+  // domain is also written in index.html (canonical, og:), robots.txt,
+  // sitemap.xml, privacy.html and android/twa-manifest.json.
+  "routes": [
+    { "pattern": "wekids.wefik.world", "custom_domain": true }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}

@@ -1,0 +1,14 @@
+# Build output and local machine state
+.gradle/
+build/
+app/build/
+local.properties
+*.apk
+*.aab
+*.idsig
+
+# Signing material never goes in the repository. Keep the keystore and
+# its passwords in a password manager or CI secret store.
+keystore.properties
+*.keystore
+*.jks

@@ -1,0 +1,12 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+
+# The Gradle wrapper must keep Unix line endings to run on Linux/macOS CI.
+android/gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.png binary
+*.jpg binary
+*.m4a binary
+*.ico binary
+*.woff2 binary

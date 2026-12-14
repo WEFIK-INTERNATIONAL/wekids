@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- No pinch zoom, on purpose: a three-year-old pinches by accident all
+     day, and a zoomed board has no way back that a child can find.
+     iOS ignores this for accessibility anyway; on Android, Chrome's
+     "Force enable zoom" setting overrides it for anyone who needs it. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#F4F7FA">
+<meta name="color-scheme" content="light">
+<meta name="description" content="WeKids teaches letters, numbers and first words to children aged 3–6, in English, বাংলা, Español, Français and العربية — with real photographs and real voices, no ads, no accounts, and it works offline. A WEFIK product.">
+<meta name="author" content="WEFIK">
+<title>WeKids — Letters, Numbers &amp; First Words</title>
+<link rel="canonical" href="https://wekids.wefik.world/">
+
+<!-- Installable. The manifest carries the name, the icons and the
+     screenshots Chrome shows in its install sheet; iOS reads none of it
+     and wants the apple- tags below instead. -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/wekids.svg" type="image/svg+xml">
+<link rel="icon" href="icons/wekids-favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="icons/wekids-favicon-64.png" sizes="64x64" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="WeKids">
+<meta name="application-name" content="WeKids">
+<!-- A number in text on a kids' page is a phone number as far as Safari
+     is concerned, and it turns it into a blue link. -->
+<meta name="format-detection" content="telephone=no">
+
+<!-- The card that gets pasted into a chat. Absolute, because a crawler
+     reads the page from somewhere else and has no base to resolve
+     against; see brand/og.html for the drawing. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="WeKids">
+<meta property="og:title" content="WeKids — Letters, Numbers &amp; First Words">
+<meta property="og:description" content="Letters, numbers and first words for ages 3–6, in five languages. Real photographs, real voices, no ads, no accounts. A WEFIK product.">
+<meta property="og:url" content="https://wekids.wefik.world/">
+<meta property="og:image" content="https://wekids.wefik.world/og.png?v=1">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The WeKids logo beside four fridge magnets — a red A, a green অ, a purple Ñ and a photograph of a lion — with the languages English, বাংলা, Español, Français and العربية, and the address wekids.wefik.world.">
+<meta property="og:locale" content="en_GB">
+<meta property="og:locale:alternate" content="bn_BD">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:locale:alternate" content="ar_SA">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="WeKids — Letters, Numbers &amp; First Words">
+<meta name="twitter:description" content="Letters, numbers and first words for ages 3–6, in five languages. Real photographs, real voices, no ads, no accounts. A WEFIK product.">
+<meta name="twitter:image" content="https://wekids.wefik.world/og.png?v=1">
+<meta name="twitter:image:alt" content="The WeKids logo beside four fridge magnets — a red A, a green অ, a purple Ñ and a photograph of a lion — with the languages English, বাংলা, Español, Français and العربية, and the address wekids.wefik.world.">
+<!-- What search engines show as an app result. A data block, not a
+     script: the Content-Security-Policy never runs it. -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"WeKids","url":"https://wekids.wefik.world/","applicationCategory":"EducationalApplication","operatingSystem":"Web, Android","inLanguage":["en","bn","es","fr","ar"],"audience":{"@type":"PeopleAudience","suggestedMinAge":3,"suggestedMaxAge":6},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"WEFIK"},"image":"https://wekids.wefik.world/og.png?v=1"}
+</script>
+
+<!-- Opened straight off the disk, the page takes its fonts from Google
+     and its styles and script from beside it. The build (app/vite.config.ts)
+     replaces all three: our own font files, and styles and script under
+     names hashed from their contents, so a release never needs a
+     cache-busting query and nothing is ever fetched from another site. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Baloo+Da+2:wght@600;800&family=Baloo+Bhaijaan+2:wght@600;800&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Magnetic strip along the top: score, sound, parent controls -->
+  <header class="rail">
+    <!-- Back one level: a shelf to its shelf list, a game to the game
+         list, a module to the home menu. Hidden on the home menu. -->
+    <button class="icon-btn back-btn is-hidden" id="backBtn" aria-label="Back" title="Back">
+      <span aria-hidden="true">←</span>
+    </button>
+    <!-- The name, where the back button isn't: on the home menu only.
+         Nothing to tap — a child pokes everything at the top of the
+         screen, and a logo that navigated would be one more way out. -->
+    <h1 class="brand">
+      <svg class="brand-mark" viewBox="40 48 432 412" aria-hidden="true" focusable="false">
+        <defs>
+          <rect id="bk-big" x="56" y="64" width="276" height="276" rx="62"/>
+          <rect id="bk-small" x="300" y="282" width="150" height="150" rx="36"/>
+          <mask id="bk-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+            <rect width="512" height="512" fill="#fff"/>
+            <use href="#bk-small" transform="rotate(9 375 357)" fill="#000" stroke="#000" stroke-width="24" stroke-linejoin="round"/>
+            <use href="#bk-small" transform="translate(0 12) rotate(9 375 357)" fill="#000" stroke="#000" stroke-width="24" stroke-linejoin="round"/>
+          </mask>
+        </defs>
+        <g mask="url(#bk-gap)">
+          <use href="#bk-big" transform="translate(0 14) rotate(-7 194 202)" fill="#1F4FA8"/>
+          <g transform="rotate(-7 194 202)">
+            <use href="#bk-big" fill="#2E6BD4"/>
+            <path d="M108 142 L148 268 L194 178 L240 268 L280 142" fill="none" stroke="#fff" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        </g>
+        <use href="#bk-small" transform="translate(0 12) rotate(9 375 357)" fill="#C87A0A"/>
+        <g transform="rotate(9 375 357)">
+          <use href="#bk-small" fill="#F2A122"/>
+          <path d="M375 314 L386.8 342.8 L417.8 345.1 L394 365.2 L401.5 395.4 L375 379 L348.5 395.4 L356 365.2 L332.2 345.1 L363.2 342.8 Z" fill="#fff" stroke="#fff" stroke-width="9" stroke-linejoin="round"/>
+        </g>
+      </svg>
+      <span class="brand-name">We<span class="brand-kids">Kids</span></span>
+    </h1>
+    <div class="score" id="score" aria-live="polite">
+      <span class="score-star" aria-hidden="true">★</span>
+      <span class="score-num" id="scoreNum">0</span>
+      <span class="score-label">stars</span>
+    </div>
+    <div class="rail-actions">
+      <button class="icon-btn" id="soundBtn" aria-pressed="false" title="Turn sound off">
+        <span class="icon-on" aria-hidden="true">🔊</span>
+        <span class="icon-off" aria-hidden="true">🔇</span>
+        <span class="sr-only">Sound</span>
+      </button>
+      <button class="icon-btn" id="focusToggleBtn" aria-pressed="false" title="Hide controls for focus">
+        <span aria-hidden="true">👁</span>
+        <span class="sr-only">Focus</span>
+      </button>
+      <button class="icon-btn" id="parentBtn" title="Grown-ups">
+        <span aria-hidden="true">⚙</span>
+        <span class="sr-only">Grown-ups</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- The fridge door -->
+  <main class="board" id="board">
+    <!-- The home menu. One big card per module; a card opens it, and
+         the back button in the rail comes back here. -->
+    <section class="screen screen--home" id="screen-home" aria-label="Home">
+      <div class="home-grid">
+        <button class="home-card" data-screen="letters" style="--c: var(--m1)"><span class="home-mark" aria-hidden="true">Aa</span><span class="home-label">Letters</span></button>
+        <button class="home-card" data-screen="numbers" style="--c: var(--m2)"><span class="home-mark" aria-hidden="true">123</span><span class="home-label">Numbers</span></button>
+        <button class="home-card" data-screen="pictures" style="--c: var(--m3)"><span class="home-mark home-mark--emoji" aria-hidden="true">🍎</span><span class="home-label">Pictures</span></button>
+        <button class="home-card" data-screen="colors" style="--c: var(--m4)"><span class="home-mark home-mark--emoji" aria-hidden="true">🌈</span><span class="home-label">Colors</span></button>
+        <button class="home-card" data-screen="shapes" style="--c: var(--m5)"><span class="home-mark home-mark--emoji" aria-hidden="true">🔷</span><span class="home-label">Shapes</span></button>
+        <button class="home-card" data-screen="body" style="--c: var(--m6)"><span class="home-mark home-mark--emoji" aria-hidden="true">🙋</span><span class="home-label">Body</span></button>
+        <button class="home-card" data-screen="actions" style="--c: var(--m3)"><span class="home-mark home-mark--emoji" aria-hidden="true">🏃</span><span class="home-label">Actions</span></button>
+        <button class="home-card" data-screen="feelings" style="--c: var(--m4)"><span class="home-mark home-mark--emoji" aria-hidden="true">😊</span><span class="home-label">Feelings</span></button>
+        <button class="home-card" data-screen="opposites" style="--c: var(--m5)"><span class="home-mark home-mark--emoji" aria-hidden="true">↕️</span><span class="home-label">Opposites</span></button>
+        <button class="home-card" data-screen="where" style="--c: var(--m1)"><span class="home-mark home-mark--emoji" aria-hidden="true">📦</span><span class="home-label">Where?</span></button>
+        <button class="home-card home-card--wide" data-screen="play" style="--c: var(--m2)"><span class="home-mark" aria-hidden="true">★</span><span class="home-label">Play</span></button>
+      </div>
+    </section>
+
+    <section class="screen is-hidden" id="screen-letters" aria-label="Letters">
+      <!-- Filled in by app.js from the languages switched on, and
+           hidden altogether when there is only one of them. -->
+      <div class="pics-switch">
+        <div class="segmented segmented--lang" role="group" aria-label="Language"></div>
+        <!-- Letter names or letter sounds. English only: the other
+             alphabets have no sound list here. -->
+        <div class="segmented segmented--mode" role="group" aria-label="Names or sounds" id="letterModeSwitch">
+          <button class="seg is-on" data-mode="name" aria-label="Letter names">ABC</button>
+          <button class="seg" data-mode="sound" aria-label="Letter sounds">a·b·c sounds</button>
+        </div>
+        <p class="screen-hint" id="lettersHint">Tap a letter to hear it.</p>
+      </div>
+      <button class="showcase" id="letterView" aria-live="polite">
+        <span class="sc-pair">
+          <span class="sc-main" id="letterMain">A</span>
+          <!-- Hidden for a script with no lowercase. -->
+          <span class="sc-sub" id="letterSub">a</span>
+        </span>
+        <!-- The English name, for a letter in another script. Hidden otherwise. -->
+        <span class="sc-latin is-hidden" id="letterLatin" lang="en" dir="ltr"></span>
+        <!-- Hidden for a letter that begins no word a child meets. -->
+        <span class="sc-word" id="letterPair">
+          <span class="sc-emoji" id="letterEmoji">🍎</span>
+          <span id="letterWord">Apple</span>
+        </span>
+      </button>
+      <div class="grid" id="lettersGrid"></div>
+    </section>
+
+    <section class="screen is-hidden" id="screen-numbers" aria-label="Numbers">
+      <div class="pics-switch">
+        <div class="segmented segmented--lang" role="group" aria-label="Language"></div>
+        <p class="screen-hint" id="numbersHint">Tap a number to hear it.</p>
+      </div>
+      <button class="showcase" id="numView" aria-live="polite">
+        <span class="sc-main" id="numFace">1</span>
+        <span class="sc-word" id="numWord">one</span>
+        <span class="sc-count" id="numPics"></span>
+      </button>
+      <div class="grid" id="numbersGrid"></div>
+    </section>
+
+    <section class="screen is-hidden" id="screen-pictures" aria-label="Fruits, vegetables, clothes, vehicles, animals, birds, flowers, things at home and jobs">
+      <!-- The shelf list: one photo card per shelf. Built by app.js. -->
+      <div class="shelf-menu" id="shelfMenu" role="group" aria-label="What to look at"></div>
+      <div class="pics-switch pics-shelf-bar">
+        <p class="screen-hint" id="picsHint">Tap a fruit to hear its name.</p>
+        <!-- A shelf never moves, so it gets learned as an order: the
+             apple is first and top-left every single time, and after a
+             fortnight he is pointing at a place rather than at a
+             picture. This moves the furniture. -->
+        <button class="shuffle-btn" id="shuffleBtn" aria-label="Mix up the pictures" title="Mix up the pictures"><span aria-hidden="true">🔀</span></button>
+        <!-- One picture at a time: parent asks "what's that?", tap for the next. -->
+        <button class="shuffle-btn" id="focusBtn" aria-pressed="false" aria-label="One picture at a time" title="One picture at a time"><span aria-hidden="true" id="focusBtnIco">🔎</span></button>
+      </div>
+      <button class="showcase showcase--pic" id="picView" aria-live="polite">
+        <span class="sc-pic" id="picEmoji">🍎</span>
+        <span class="sc-text">
+          <span class="sc-word" id="picWord">Apple</span>
+          <span class="sc-line" id="picLine">Apples are red and crunchy.</span>
+        </span>
+      </button>
+      <!-- Focus / "what's that?" stage — one large photo; tap advances. -->
+      <button class="focus-stage is-hidden" id="focusStage" type="button" aria-live="polite">
+        <span class="focus-card" id="focusCard">
+          <span class="focus-photo" id="focusPhoto"></span>
+          <span class="focus-word" id="focusWord"></span>
+          <span class="focus-cue" id="focusCue">Tap for the next one</span>
+        </span>
+      </button>
+      <div class="grid grid--pics" id="fruitGrid"></div>
+      <div class="grid grid--pics is-hidden" id="vegGrid"></div>
+      <div class="grid grid--pics is-hidden" id="clothesGrid"></div>
+      <div class="grid grid--pics is-hidden" id="vehicleGrid"></div>
+      <div class="grid grid--pics is-hidden" id="animalGrid"></div>
+      <div class="grid grid--pics is-hidden" id="birdGrid"></div>
+      <div class="grid grid--pics is-hidden" id="flowerGrid"></div>
+      <div class="grid grid--pics is-hidden" id="homeGrid"></div>
+      <div class="grid grid--pics is-hidden" id="jobGrid"></div>
+    </section>
+
+    <section class="screen screen--colors is-hidden" id="screen-colors" aria-label="Colors">
+      <p class="screen-hint">Tap a color to hear its name.</p>
+      <button class="showcase showcase--color" id="colorView" aria-live="polite">
+        <span class="sc-color" id="colorName">Red</span>
+      </button>
+      <div class="grid grid--colors" id="colorsGrid"></div>
+    </section>
+
+    <section class="screen is-hidden" id="screen-shapes" aria-label="Shapes">
+      <p class="screen-hint">Tap a shape and watch it draw itself.</p>
+      <button class="showcase showcase--shape" id="shapeView" aria-live="polite">
+        <span class="sc-shape" id="shapeArt"></span>
+        <span class="sc-text">
+          <span class="sc-word" id="shapeWord">Circle</span>
+          <span class="sc-chip" id="shapeCount">no corners</span>
+          <span class="sc-line" id="shapeLine">Like a ball, a cookie and a big wheel.</span>
+          <span class="sc-pics" id="shapePics" aria-hidden="true"></span>
+        </span>
+      </button>
+      <div class="grid grid--shapes" id="shapesGrid"></div>
+    </section>
+
+    <section class="screen is-hidden" id="screen-body" aria-label="Body">
+      <div class="pics-switch">
+        <div class="segmented segmented--lang" role="group" aria-label="Language"></div>
+        <p class="screen-hint" id="bodyHint">Tap the boy — his nose, his hand, his toes.</p>
+      </div>
+      <button class="showcase showcase--body" id="bodyView" aria-live="polite">
+        <span class="sc-body" id="bodyArt"></span>
+        <span class="sc-text">
+          <span class="sc-word" id="bodyWord"></span>
+        </span>
+      </button>
+      <div class="grid grid--body" id="bodyGrid"></div>
+    </section>
+
+    <section class="screen is-hidden" id="screen-play" aria-label="Play">
+      <!-- The game list. Built by app.js. -->
+      <div class="play-menu" id="playMenu" role="group" aria-label="What to play"></div>
+      <div class="play is-hidden" id="playGame">
+
+        <div class="dots" id="dots" aria-hidden="true"></div>
+
+        <h2 class="ask" id="ask">Find the letter A</h2>
+        <button class="repeat-btn" id="repeatAsk">
+          <span aria-hidden="true">🔊</span> Say it again
+        </button>
+
+        <div class="choices" id="choices"></div>
+      </div>
+    </section>
+
+  </main>
+
+
+</div>
+
+<!-- Confetti for a right answer -->
+<div class="party" id="party" aria-hidden="true"></div>
+
+<!-- End of a game round set -->
+<div class="cheer-wrap is-hidden" id="cheerWrap">
+  <div class="cheer" role="dialog" aria-modal="true" aria-labelledby="cheerTitle">
+    <div class="cheer-burst" id="cheerBurst" aria-hidden="true"></div>
+    <h2 class="cheer-title" id="cheerTitle">You did it!</h2>
+    <p class="cheer-sub" id="cheerSub">10 out of 10</p>
+    <button class="big-btn" id="againBtn">Play again</button>
+    <button class="text-btn" id="cheerDone">Pick another game</button>
+  </div>
+</div>
+
+<!-- Which languages, asked once, before anything else. No scrim to
+     tap away and no close button: the button below is the way out, and
+     it works without anything being touched. -->
+<div class="overlay is-hidden" id="langWrap">
+  <div class="overlay-scrim"></div>
+  <div class="panel panel--lang" role="dialog" aria-modal="true" aria-labelledby="langTitle">
+    <h2 class="panel-title" id="langTitle">Which languages?</h2>
+    <p class="panel-note">
+      Letters, numbers and the body screen can be in any of these, one
+      at a time, with a switch at the top to change between them.
+      Pictures, colours, shapes and Play are in English.
+    </p>
+    <div class="lang-list" id="langList"></div>
+    <p class="panel-note">
+      A grown-up can change this later under ⚙.
+    </p>
+    <button class="big-btn" id="langDone">Start</button>
+  </div>
+</div>
+
+<!-- Grown-ups only -->
+<div class="overlay is-hidden" id="parentWrap">
+  <div class="overlay-scrim" id="parentScrim"></div>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="parentTitle">
+    <h2 class="panel-title" id="parentTitle">Grown-ups</h2>
+    <!-- One row per thing to explore, built by app.js — which rows
+         there are depends on which languages are switched on. -->
+    <dl class="stats" id="stats"></dl>
+
+    <!-- Turning a language off hides its tiles and its row of stats.
+         It does not clear anything: off is not reset. -->
+    <h3 class="panel-sub">Languages</h3>
+    <div class="lang-list" id="parentLangList"></div>
+    <p class="panel-note">
+      Letters, numbers and the body screen follow this. Pictures,
+      colours, shapes and Play are in English whatever is chosen here.
+    </p>
+
+    <!-- Installing and downloading are grown-up jobs, so they live in
+         the grown-up drawer. Both rows stay hidden until the browser
+         says they are possible — an "Add to home screen" button that
+         does nothing is worse than no button. -->
+    <button class="soft-btn is-hidden" id="installBtn">
+      <span aria-hidden="true">⬇</span> Add to home screen
+    </button>
+
+    <div class="offline is-hidden" id="offlineBox">
+      <div class="offline-say">
+        <span class="offline-title" id="offlineTitle">Keep it offline</span>
+        <span class="offline-note" id="offlineNote">Checking…</span>
+      </div>
+      <div class="offline-bar"><i id="offlineFill"></i></div>
+      <button class="soft-btn" id="offlineBtn">Download the photos and sounds</button>
+    </div>
+
+    <!-- Your voice: record a word once and the board says it in your
+         voice from then on. Kept on this device only. -->
+    <h3 class="panel-sub">Your voice</h3>
+    <label class="voice-row">
+      <input type="checkbox" id="ownVoiceToggle">
+      <span>Show the red ● record button</span>
+    </label>
+    <p class="panel-note" id="ownVoiceNote">
+      Turn this on, open any screen, tap a tile, then tap the red ● and say its
+      name. From then on that tile speaks in your voice. Letter sounds
+      ("buh", "sss") sound much better recorded by you.
+    </p>
+    <button class="soft-btn is-hidden" id="ownVoiceClear">Delete my recordings</button>
+
+    <button class="danger-btn" id="resetBtn">Reset progress</button>
+    <button class="text-btn" id="parentClose">Close</button>
+
+    <!-- Who makes this, which release it is, and the two pages a parent
+         or a store reviewer goes looking for. They open beside the app
+         rather than over it, so closing them comes straight back here. -->
+    <footer class="panel-foot">
+      <p class="panel-foot-name"><strong>WeKids</strong> <span id="appVersion">dev</span> · A WEFIK product</p>
+      <p class="panel-foot-links">
+        <a href="privacy.html" target="_blank" rel="noopener">Privacy</a>
+        <a href="credits.html" target="_blank" rel="noopener">Photo and sound credits</a>
+      </p>
+    </footer>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

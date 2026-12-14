@@ -1,0 +1,59 @@
+# Cloudflare Workers static assets read this file; it is not served.
+
+# Every response. The page runs one script of its own and loads nothing
+# from anywhere else, so the policy can say exactly that. 'unsafe-inline'
+# for styles only: tiles carry their colour in a style attribute. data:
+# and blob: for media are the silent unlock clip and the recordings.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+  Permissions-Policy: microphone=(self), camera=(), geolocation=(), payment=(), usb=()
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Cross-Origin-Opener-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000
+
+# Content-addressed things — a photograph named for the animal in it, a
+# recording named for the word, a hashed script — never change, so they
+# may as well be kept for a year. A redrawn icon gets a new file name.
+/photos/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/sounds/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/icons/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Not content-addressed: a week.
+/apple-touch-icon.png
+  Cache-Control: public, max-age=604800
+
+/favicon.ico
+  Cache-Control: public, max-age=604800
+
+/og.png
+  Cache-Control: public, max-age=604800
+
+# The page names the versions, and the worker decides what is cached.
+# Either one held onto pins the app to an old release.
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/sw.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/manifest.webmanifest
+  Cache-Control: public, max-age=3600
+
+# Android checks this when the app is installed and when it is
+# verified; a stale copy after a key change breaks full-screen mode.
+/.well-known/assetlinks.json
+  Content-Type: application/json
+  Cache-Control: public, max-age=3600
