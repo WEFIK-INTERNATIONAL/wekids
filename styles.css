@@ -1480,6 +1480,9 @@ button {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+  padding: 0 4px;
   font-weight: 700;
   color: var(--m4);
   text-decoration: none;
@@ -2444,7 +2447,7 @@ button {
 .act-choice .cap { font-size: 15px; font-weight: 800; line-height: 1.1; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.2); }
 .act-choice .letter { font-family: var(--font-letter); }
 .act-choice--group .objs { padding: 6px; font-size: clamp(15px, 4.2vw, 22px); background: rgba(255, 255, 255, 0.92); }
-.act-choices--text { grid-template-columns: 1fr; max-width: 440px; gap: 10px; }
+.act-choices--text { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 440px; gap: 10px; }
 .act-choices--text .act-choice { aspect-ratio: auto; min-height: 60px; padding: 12px 16px; border-radius: 18px; }
 .act-choices--text .txt { font-size: 20px; line-height: 1.2; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.2); }
 .act-choices--story .act-choice { aspect-ratio: auto; min-height: 128px; }
@@ -3009,7 +3012,7 @@ button {
 .segmented--age { display: flex; width: 100%; }
 .segmented--age .seg { flex: 1; font-size: 15px; font-weight: 800; }
 .voice-row--select { justify-content: space-between; }
-#limitSelect { min-height: 44px; padding: 6px 10px; border: 1px solid var(--hairline); border-radius: 10px; font: inherit; font-weight: 700; color: var(--ink); background: #fff; }
+#limitSelect, #voiceSelect { min-height: 44px; padding: 6px 10px; border: 1px solid var(--hairline); border-radius: 10px; font: inherit; font-weight: 700; color: var(--ink); background: #fff; }
 #printBtn { margin-top: 14px; }
 
 /* ---------- Rest, and a wiggle break ---------------------------- */
@@ -3051,3 +3054,167 @@ button {
 .kid-go:disabled { color: var(--m3); background: rgba(52, 160, 91, 0.12); cursor: default; }
 .who-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .who-card { min-height: 120px; }
+
+/* ============================================================
+   Every screen, every size: a 320-point phone to a television.
+   ============================================================ */
+
+/* The strip never squeezes a button below a thumb. On the narrowest
+   phones the score drops its word, which is the one thing that can go. */
+.rail .icon-btn { flex: none; }
+@media (max-width: 359px) {
+  .rail { gap: 6px; padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
+  .rail-actions { gap: 5px; }
+  .score { padding: 7px 11px 7px 9px; }
+  .score-label { display: none; }
+}
+
+/* A phone: Pip and the greeting, then the week across the whole card,
+   then the adventure. Side by side, the week was wider than the room
+   left beside Pip and pushed the page sideways. */
+@media (max-width: 519px) {
+  .hero { grid-template-areas: "pip say" "week week" "adv adv"; padding: 12px; gap: 10px; }
+  .hero-say { display: contents; }
+  .hero-say .bubble { grid-area: say; }
+  .hero .week { grid-area: week; justify-content: space-between; }
+  .hero-pip { width: 74px; height: 78px; }
+  .hero-pip .pip { width: 70px; height: 74px; }
+}
+
+.grid--body .magnet { min-height: 46px; }
+.sc-line, .sc-text { overflow-wrap: anywhere; }
+
+/* Answers are never below the fold. A small phone gets smaller tiles. */
+@media (max-width: 359px), (orientation: portrait) and (max-height: 600px) {
+  .act-choices { max-width: 210px; }
+  .act-choices.n3 { max-width: 270px; }
+  .act-choices--text { max-width: 100%; }
+  .clock { width: min(132px, 40vw); }
+  .objs { font-size: 24px; }
+}
+
+/* Short screens — a phone on its side, a small laptop. */
+@media (max-height: 520px) {
+  .act-ask { margin: 2px 0 4px; font-size: 20px; }
+  .act-top { margin-bottom: 2px; }
+  .act-top .pip { width: 34px; height: 36px; }
+  .act-stage .repeat-btn { padding: 7px 12px; font-size: 13px; }
+  .act-show { min-height: 0; margin: 4px auto; }
+  .emo--big { font-size: clamp(40px, 14vh, 64px); }
+  .objs { padding: 5px 8px; font-size: clamp(17px, 6.2vh, 28px); }
+  .act-choice--group .objs { font-size: clamp(13px, 4.4vh, 20px); }
+  .clock { width: min(140px, 32vh); }
+  .sum { font-size: clamp(26px, 10vh, 42px); }
+  .seq b, .seq .gap { min-width: 40px; height: 40px; font-size: 19px; }
+  .act-choice { font-size: clamp(22px, 8.5vh, 44px); }
+  .act-choices--text .act-choice { min-height: 46px; padding: 6px 12px; }
+  .act-choices--text .txt { font-size: 16px; }
+  .act-explain { margin-top: 4px; font-size: 16px; }
+  .slots { margin: 6px auto 2px; }
+  .slot { width: clamp(40px, 12vh, 60px); }
+  .pool { gap: 8px; margin-top: 6px; }
+  .act-tile { width: clamp(46px, 14vh, 68px); font-size: clamp(22px, 7vh, 32px); }
+  .memory { gap: 6px; margin-top: 6px; max-width: min(420px, calc((100vh - 150px) * 1.45)); }
+  .memory--8, .memory--12 { max-width: min(480px, calc((100vh - 150px) * 1.3)); }
+  .memory--16 { max-width: min(480px, calc(100vh - 150px)); }
+  .scene { max-height: 46vh; }
+}
+
+/* Wider than tall without much height to spare — a phone or tablet on
+   its side, most laptops: the question and its picture on the left,
+   the answers on the right, all of it on one screen. */
+@media (orientation: landscape) and (min-width: 600px) and (max-height: 900px) {
+  .act-stage--quiz, .act-stage--order {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "top top" "ask ask" "show box" "rep box" "explain explain";
+    align-items: center;
+    column-gap: 24px;
+    max-width: 980px;
+  }
+  .act-stage--order { grid-template-areas: "top top" "ask ask" "show pool" "slots pool" "rep pool" "explain explain"; }
+  .act-stage--quiz:has(> .act-show.is-empty) { grid-template-areas: "top top" "ask ask" "box box" "rep rep" "explain explain"; }
+  .act-stage > .act-top { grid-area: top; }
+  .act-stage > .act-ask { grid-area: ask; }
+  .act-stage > .repeat-btn { grid-area: rep; justify-self: center; }
+  .act-stage > .act-show { grid-area: show; }
+  .act-stage > .act-choices { grid-area: box; }
+  .act-stage > .act-explain { grid-area: explain; }
+  .act-stage > .slots { grid-area: slots; }
+  .act-stage > .pool { grid-area: pool; }
+  .act-stage > .act-choices { width: 100%; max-width: min(440px, calc((100vh - 220px) * 1.04)); margin: 6px auto; }
+  .act-stage > .act-choices.n3 { max-width: min(540px, calc((100vh - 220px) * 3)); }
+  .act-stage > .act-choices.n2 { max-width: min(440px, calc((100vh - 220px) * 2)); }
+  .act-stage > .act-choices--text { max-width: 440px; }
+}
+
+/* A big monitor or a television: the same rooms, more of the wall. */
+@media (min-width: 1600px) and (min-height: 860px) {
+  .board { padding: 32px 48px calc(var(--nav-h) + 40px); }
+  .home-sec, .hero, .home-grid, .home-grid--topics, .home-grid--mine { max-width: 1400px; }
+  .home-card:not(.home-card--wide) { min-height: clamp(180px, 20vh, 260px); }
+  .home-label, .menu-label { font-size: 22px; }
+  .topic-head, .act-menu, .garden-sky, .beds, .book, .shelf-menu, .play-menu { max-width: 1200px; }
+  .act-menu { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .act-stage { max-width: 900px; }
+  .act-choices { max-width: 600px; }
+  .act-choices.n3 { max-width: 720px; }
+  .act-ask { font-size: 38px; }
+  .grid { max-width: 1100px; }
+}
+/* A 4K screen at one pixel per point: everything half a size up. */
+@media (min-width: 2400px) and (min-height: 1300px) {
+  .app, .overlay, .toast { zoom: 1.5; }
+}
+
+/* A remote's arrow keys move a ring you can see across the room. */
+.app :focus-visible, .overlay :focus-visible { outline: 4px solid var(--m4); outline-offset: 4px; }
+
+/* The game's top row: Pip watching, the dots, and a flame for a streak. */
+.act-top { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 6px; }
+.act-top .dots { margin: 0; }
+.act-top .pip { width: 44px; height: 46px; }
+.pip-o { display: none; }
+.pip--oops .pip-smile { display: none; }
+.pip--oops .pip-o { display: inline; }
+.pip--oops .pip-body { animation: pip-tilt 0.5s ease-in-out 2; }
+.combo {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  z-index: 2;
+  padding: 4px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(180deg, #FF8A3D, #E24A3F);
+  box-shadow: 0 3px 8px rgba(226, 74, 63, 0.35);
+  transform: translateX(-50%);
+  animation: toast-in 0.4s var(--ease-pop);
+}
+#voiceSelect { max-width: 62%; min-width: 0; text-overflow: ellipsis; }
+.voice-row--select { gap: 10px; }
+.install-help { margin: 0 0 12px; }
+/* Two by two, worded answers take half the height of a column of four. */
+.act-choices--text .txt { overflow-wrap: anywhere; }
+@media (max-width: 419px) {
+  .seq { gap: 5px; }
+  .seq b, .seq .gap { min-width: 42px; height: 44px; padding: 0 5px; font-size: 20px; }
+  .act-choices--text .act-choice { min-height: 54px; padding: 8px 10px; }
+  .act-choices--text .txt { font-size: 17px; }
+}
+/* Two groups and a plus sign stay on one line, so a sum reads as one. */
+.act-show:has(.op) .objs { font-size: clamp(15px, 4.4vw, 34px); gap: 3px 4px; padding: 6px; }
+.act-choice--group .objs { gap: 2px 3px; font-size: clamp(12px, 4vw, 22px); }
+@media (max-height: 520px) { .act-choice--group .objs { font-size: clamp(12px, 4.2vh, 18px); } }
+@media (orientation: portrait) and (min-height: 601px) and (max-height: 700px) {
+  .act-choices { max-width: 250px; }
+  .act-choices.n3 { max-width: 300px; }
+  .act-choices--text { max-width: 100%; }
+  .objs { font-size: clamp(20px, 6.4vw, 30px); }
+}
+@media (orientation: landscape) and (min-width: 600px) and (max-height: 900px) {
+  .act-show:has(.op) .objs { font-size: clamp(14px, 2.4vw, 30px); }
+}

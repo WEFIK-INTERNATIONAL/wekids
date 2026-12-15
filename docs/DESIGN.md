@@ -759,6 +759,87 @@ loudness so none startles anyone. Sources and licences are in
 The 🔊 button mutes everything. If a tablet stays silent, tap the screen once
 first — mobile browsers block audio until the page has been touched.
 
+**Which voice reads.** Devices ship good voices next to bad ones, and the first in the list is
+often a bad one — on a Mac it can be a pipe organ. So every voice is scored: natural, neural and
+enhanced voices first, then the well-known clear ones (Samantha, Karen, Daniel, Google's), then
+anything that runs on the device itself, because it works offline and starts at once. The novelty
+voices and the robotic eSpeak ones are never chosen. The best voices often live online, so when
+one fails without a signal the same line is said again at once by the best voice on the device. A
+grown-up can hear the voices under ⚙ and pick one; ★ marks the natural ones. The device's own
+speech settings can add more, and that is the honest limit of a voice that is not recorded: the
+real recordings (the বাংলা, the Spanish and French, the animals) are what never vary.
+
+**Speech is paced for the child.** The same voice talks a touch slower and brighter to a
+three-year-old and nearer a grown-up's pace to an eight-year-old. Every rate the board asks for is
+scaled, so the stretched "Yaaay!" stays stretched for everyone.
+
+**Sounds share the room.** While a voice is talking, effects play at a little over half volume,
+so a chime never covers a word. A line that has no recording is not asked for on a device with no
+voice; the board used to request a file that was never made for every sentence the learning
+garden said.
+
+**The wrong-answer sound.** It was a low thud — the sound of being wrong. It is now a soft upward
+"boop?": curious, not sorry. With Pip's "oops" face and a kind word the first time, a wrong answer
+feels like a nudge to look again, which is what it is.
+
+**Menu music.** Off unless a grown-up turns it on, because a learning app with music running
+under everything is louder than it needs to be. When on, a slow original tune on the pentatonic
+scale (five notes that can't clash) plays on the home screen, the garden, the stickers, the path
+and the lists of games — never in a game, a story or a first-words screen, never under a voice,
+never before the first tap.
+
+**Haptics.** On phones that can, a double pulse for a right answer, the faintest tick for a wrong
+one, a flourish for a finished game or a sticker. Android has a vibration API; an iPhone doesn't,
+but from iOS 18 flipping a hidden switch control gives the system's own tick, so iPhones get one
+tick for each of the same moments. Mute leaves haptics on — a silent tablet in a waiting room is
+when they help most — and a grown-up can turn them off.
+
+---
+
+## Every screen
+
+Everything is checked on every screen, game and panel at eighteen sizes, from a 320×568 phone to a
+3840×2160 television, upright and on its side, for four things: nothing scrolls sideways, nothing
+spills out of its box, every control is a 44-point target, and every answer to a question is on
+screen without scrolling — the promise the first game made, because a child won't think to scroll
+to find the answer. `tests/e2e/polish.spec.js` keeps the last two true at three of the sizes.
+
+**Wide and short.** A phone on its side, a tablet in landscape and most laptops have width to spare
+and little height, so there a game puts the question and its picture on the left and the answers
+on the right. Taller screens keep one column. Worded answers (the time, the fact finder) sit two by
+two in every layout, which halves their height.
+
+**Small.** Under 520 points wide the home card stacks Pip, the week and the adventure; side by
+side, the week was wider than the room beside Pip and pushed the page sideways. Under 360 the
+score drops its word so no button in the strip is squeezed below 44 points.
+
+**Big.** On a big monitor or a television the rooms get wider and the cards bigger rather than
+floating small in the middle; a 4K screen at one pixel per point draws everything half a size up.
+
+**Remote controls.** Smart-TV browsers are driven with four arrows, OK and Back. On screens with
+things to step through (the letters, the shelves) the arrows step, as they always did; everywhere
+else they move a large focus ring to the nearest button that way and OK presses it. On a
+television the remote is the child's own hand, so it plays the games too. Back, Backspace and
+Escape go up a level.
+
+**Awake.** A story, breathing, a song or a wiggle can run for a minute without a touch, so the
+screen is kept awake through those, and only those.
+
+## Installing, device by device
+
+Chrome, Edge and Samsung Internet offer a real install, and the grown-ups panel shows a button for
+it only when the browser has said it will work. Everywhere else the panel says how, for the browser
+in hand: the Share sheet on iPhone and iPad, *Add to Dock* in Safari on a Mac, the menu in Firefox
+on Android, and that Firefox on a computer can't install apps. Installed, it says so.
+
+Android draws its launch screen from the manifest (the name, the icon, the background colour).
+iOS shows a blank white screen unless it is handed an image of exactly the screen's size, so there
+are thirty: one for each iPhone screen, both ways round for each iPad, the logo on the board's own
+background colour. `npm run brand -- splash` draws them and writes their tags into `index.html`
+between two markers, so the list and the files can't drift apart. The Android app (a Trusted Web
+Activity) keeps its own launch screen and now carries the same description and shortcuts as the
+web manifest.
+
 ---
 
 ## Installing it

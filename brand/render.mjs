@@ -4,6 +4,8 @@
      npm run brand                 icons, favicons, Apple icon, og.png
      npm run brand -- shots URL    the install-sheet screenshots, taken
                                    from a running build (npm run preview)
+     npm run brand -- splash       the iPhone and iPad launch images, and
+                                   their <link> tags in index.html
 
    Headless Chromium from the project's own Playwright, so it runs the
    same on Linux, macOS and CI — no sips, no Inkscape, no ImageMagick.
@@ -19,7 +21,7 @@
    /icons/* is served immutable for a year: a redraw must be a new URL.
    ============================================================ */
 import { chromium } from '@playwright/test';
-import { readFileSync, copyFileSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, copyFileSync, rmSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -134,9 +136,54 @@ async function shots(browser, base) {
   }
 }
 
+/* What an installed WeKids shows while it starts on an iPhone or iPad.
+   Android draws its own from the manifest (name, icon, background
+   colour); iOS shows a blank white screen unless it is handed an image
+   of exactly the screen's size, so there is one per screen — portrait
+   for phones, both ways round for iPads. [points wide, points high,
+   pixels per point]. */
+const SPLASH = [
+  [440, 956, 3], [402, 874, 3], [430, 932, 3], [393, 852, 3], [428, 926, 3], [390, 844, 3], [375, 812, 3],
+  [414, 896, 3], [414, 896, 2], [414, 736, 3], [375, 667, 2], [320, 568, 2],
+  [1032, 1376, 2], [1024, 1366, 2], [834, 1210, 2], [834, 1194, 2], [820, 1180, 2], [834, 1112, 2],
+  [810, 1080, 2], [768, 1024, 2], [744, 1133, 2],
+];
+
+async function splash(browser) {
+  const logo = src('wekids-logo.svg');
+  const tab = await browser.newPage();
+  mkdirSync(join(root, 'icons/splash'), { recursive: true });
+  const links = [];
+  const draw = async (w, h, out) => {
+    const lw = Math.round(Math.min(w * 0.62, h * 0.9) * (w > h ? 0.62 : 1));
+    await tab.setViewportSize({ width: w, height: h });
+    await tab.setContent(`<!DOCTYPE html><html><body style="margin:0;width:${w}px;height:${h}px;display:grid;place-items:center;background:#F4F7FA">
+<div style="width:${lw}px">${logo.replace('<svg ', '<svg width="100%" ')}</div></body></html>`);
+    await tab.screenshot({ path: join(root, out) });
+    console.log(`  ${out}`);
+  };
+  for (const [pw, ph, r] of SPLASH) {
+    const ipad = pw >= 700;
+    for (const portrait of ipad ? [true, false] : [true]) {
+      const [w, h] = portrait ? [pw * r, ph * r] : [ph * r, pw * r];
+      const out = `icons/splash/wekids-splash-${w}x${h}.png`;
+      await draw(w, h, out);
+      links.push(`<link rel="apple-touch-startup-image" media="(device-width: ${pw}px) and (device-height: ${ph}px) and (-webkit-device-pixel-ratio: ${r}) and (orientation: ${portrait ? 'portrait' : 'landscape'})" href="${out}">`);
+    }
+  }
+  const page = join(root, 'index.html');
+  const html = readFileSync(page, 'utf8');
+  const block = /<!-- splash:start -->[\s\S]*<!-- splash:end -->/;
+  if (!block.test(html)) throw new Error('index.html has no <!-- splash:start --> … <!-- splash:end --> block');
+  writeFileSync(page, html.replace(block, `<!-- splash:start -->\n${links.join('\n')}\n<!-- splash:end -->`));
+  console.log(`  index.html: ${links.length} launch images`);
+}
+
 const browser = await chromium.launch();
 try {
-  if (process.argv[2] === 'shots') {
+  if (process.argv[2] === 'splash') {
+    await splash(browser);
+  } else if (process.argv[2] === 'shots') {
     const base = process.argv[3];
     if (!base) throw new Error('usage: npm run brand -- shots http://localhost:4181');
     await shots(browser, base);

@@ -1455,18 +1455,46 @@ function cur() {
 
 let chosenVoice = null;
 
+/* Devices ship good voices and bad ones side by side, and the first in
+   the list is often a bad one. So every voice is scored: the natural,
+   neural and enhanced voices first, then the well-known clear ones,
+   then anything on the device itself (it works offline and starts at
+   once). The novelty voices — Bubbles, Zarvox, a pipe organ — and the
+   robotic eSpeak ones are never picked by themselves. A grown-up can
+   choose a particular voice under ⚙, and that choice wins. */
+const NOVELTY_VOICES = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Deranged|Good News|Hysterical|Jester|Organ|Pipe Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Ralph|Kathy|Princess|Grandma|Grandpa|Rocko|Shelley|Sandy|Flo|Eddy|Reed)\b/i;
+const FINE_VOICES = /natural|neural|enhanced|premium|siri|wavenet|studio/i;
+const CLEAR_VOICES = ['Samantha', 'Karen', 'Moira', 'Daniel', 'Serena', 'Kate', 'Tessa', 'Google US English', 'Google UK English'];
+const VOICE_PREF = 'wekids-voice-name';
+
+function voiceScore(v) {
+  let s = 0;
+  if (FINE_VOICES.test(v.name)) s += 60;
+  if (CLEAR_VOICES.some((n) => v.name.startsWith(n))) s += 30;
+  if (v.localService) s += 20;
+  if (/^en[-_](GB|US|AU|IE|NZ|CA)/i.test(v.lang)) s += 5;
+  if (NOVELTY_VOICES.test(v.name)) s -= 200;
+  if (/espeak/i.test(`${v.name} ${v.voiceURI}`)) s -= 60;
+  return s;
+}
+
+function bestVoice(list) {
+  return [...list].sort((a, b) => voiceScore(b) - voiceScore(a))[0] || null;
+}
+
+function englishVoices() {
+  if (!('speechSynthesis' in window)) return [];
+  return speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang));
+}
+
 function pickVoice() {
   if (chosenVoice) return chosenVoice;
   if (!('speechSynthesis' in window)) return null;
   const voices = speechSynthesis.getVoices();
   if (!voices.length) return null;
   const english = voices.filter((v) => /^en/i.test(v.lang));
-  const preferred = ['Samantha', 'Google US English', 'Karen', 'Moira', 'Daniel'];
-  chosenVoice =
-    english.find((v) => preferred.includes(v.name)) ||
-    english.find((v) => v.localService) ||
-    english[0] ||
-    voices[0];
+  const wanted = pref(VOICE_PREF);
+  chosenVoice = (wanted && english.find((v) => v.name === wanted)) || bestVoice(english) || voices[0];
   return chosenVoice;
 }
 
@@ -1483,8 +1511,7 @@ function voiceFor(tag) {
   if (!('speechSynthesis' in window)) return null;
   const voices = speechSynthesis.getVoices();
   if (!voices.length) return null;
-  const found = voices.filter((v) => new RegExp('^' + tag, 'i').test(v.lang));
-  const v = found.find((x) => x.localService) || found[0] || null;
+  const v = bestVoice(voices.filter((x) => new RegExp('^' + tag, 'i').test(x.lang)));
   voiceCache.set(tag, v);
   return v;
 }
@@ -1513,9 +1540,17 @@ function voiceSlug(text) {
     .replace(/^-+|-+$/g, '');
 }
 
+/* Only the lines that have a file. Without this, every sentence the
+   learning garden says on a device with no voice asked the server for
+   a file that was never made. */
+let knownClips = null;
+
 function voiceClipFor(text) {
   const s = voiceSlug(text);
-  return s ? `sounds/voice/en/${s}.m4a` : null;
+  if (!s) return null;
+  const url = `sounds/voice/en/${s}.m4a`;
+  if (!knownClips) knownClips = new Set(englishVoiceUrls());
+  return knownClips.has(url) ? url : null;
 }
 
 /* Slow and a touch bright — easier for small ears to copy.
@@ -1527,8 +1562,14 @@ function voiceClipFor(text) {
    replays; any other tap puts it back (see the speak bar). */
 let slowFactor = 1;
 
+/* How fast, and how bright, for the child's age: a little slower and
+   higher for three-year-olds, nearer a grown-up's talk for the big
+   ones. Every rate the board asks for is scaled, so a stretched
+   "Yaaay!" is still stretched. */
+const SPEECH_PACE = [{ rate: 0.95, pitch: 1 }, { rate: 1, pitch: 1 }, { rate: 1.1, pitch: 0.93 }];
+
 function speak(text, opts = {}) {
-  const { rate = 0.82, pitch = 1.12, then, lang = 'en-US', voice } = opts;
+  const { rate = 0.82, pitch = 1.12, then, lang = 'en-US', voice, retry = true } = opts;
   if (state.muted) {
     if (then) setTimeout(then, 340);
     return;
@@ -1545,15 +1586,24 @@ function speak(text, opts = {}) {
     return;
   }
   speechSynthesis.cancel();
+  const pace = SPEECH_PACE[ageIdx()];
   const u = new SpeechSynthesisUtterance(text);
-  u.rate = rate * slowFactor;
-  u.pitch = pitch;
+  u.rate = Math.min(2, rate * slowFactor * pace.rate);
+  u.pitch = pitch * pace.pitch;
   u.lang = lang;
   if (v) u.voice = v;
   let finished = false;
   const done = () => { if (!finished) { finished = true; if (then) then(); } };
   u.onend = done;
-  u.onerror = done;
+  /* The best voices often live online. Offline they fail, so the same
+     line is said again at once by the best voice on the device. */
+  u.onerror = (ev) => {
+    const local = retry && !finished && !v.localService && !['interrupted', 'canceled'].includes(ev.error)
+      && bestVoice(speechSynthesis.getVoices().filter((x) => x.localService && x.lang.slice(0, 2) === v.lang.slice(0, 2)));
+    if (!local) { done(); return; }
+    finished = true;
+    speak(text, { ...opts, voice: local, retry: false });
+  };
   speechSynthesis.speak(u);
   /* Some browsers drop onend silently; don't let a sequence stall. */
   setTimeout(done, 400 + text.length * 130);
@@ -1587,9 +1637,16 @@ function ctx() {
   return audioCtx;
 }
 
+/* Effects make room for a voice: while one is talking they play at a
+   little over half their volume, so a chime never covers a word. */
+function talking() {
+  return ('speechSynthesis' in window && speechSynthesis.speaking) || (!!player && !player.paused && !player.ended);
+}
+
 function tone(freq, dur, type = 'sine', vol = 0.16, delay = 0) {
   const ac = ctx();
   if (!ac) return;
+  if (talking()) vol *= 0.55;
   const t0 = ac.currentTime + delay;
   const osc = ac.createOscillator();
   const gain = ac.createGain();
@@ -4692,10 +4749,21 @@ function jumpToKey(key) {
 }
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !parentWrap.classList.contains('is-hidden')) closeParent();
+  if (e.key === 'Escape' && !parentWrap.classList.contains('is-hidden')) { closeParent(); return; }
 
   /* Browser shortcuts keep their keys, and a covered board keeps still. */
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.target.closest && e.target.closest('input, select, textarea')) return;
+  const dir = ARROW_DIRS[e.key];
+  if (dir && (overlaysOpen() || !keyboardTarget())) {
+    if (moveFocus(dir)) e.preventDefault();
+    return;
+  }
+  if ((BACK_KEYS.has(e.key) || e.key === 'Escape') && !overlaysOpen() && state.screen !== 'home') {
+    e.preventDefault();
+    goBack();
+    return;
+  }
   if (!parentWrap.classList.contains('is-hidden')) return;
   if (!langWrap.classList.contains('is-hidden')) return;
   if (!cheerWrap.classList.contains('is-hidden')) return;
@@ -4858,6 +4926,47 @@ sfx.grow = () => glide(330, 990, 0.5, 'triangle', 0.08);
 sfx.sleepy = () => [523, 440, 349, 262].forEach((f, i) => tone(f, 0.5, 'sine', 0.09, i * 0.3));
 sfx.flip = () => tone(620, 0.05, 'triangle', 0.08);
 sfx.place = (i) => tone(523 * Math.pow(2, (i * 2) / 12), 0.16, 'triangle', 0.12);
+/* A wrong answer used to be a low thud, which is the sound of being
+   wrong. Now it is a soft upward "boop?" — curious, not sorry. */
+sfx.wrong = () => { glide(300, 430, 0.14, 'sine', 0.07); tone(430, 0.08, 'triangle', 0.035, 0.13); };
+
+/* ---------- Haptics -------------------------------------------
+   A tap a child can feel, on the phones that can give one: a double
+   pulse for a right answer, the faintest tick for a wrong one, a
+   flourish for a finished game or a sticker. Android vibrates; an
+   iPhone has no vibration API, but from iOS 18 flipping a hidden
+   switch control gives the system's own tick, so it gets one tick for
+   each of these. A grown-up can turn it off under ⚙; mute leaves it on,
+   because a silent tablet in a waiting room is exactly when it helps. */
+const HAPTIC_PREF = 'wekids-haptics';
+const canVibrate = typeof navigator.vibrate === 'function';
+const iosTick = (() => {
+  const apple = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  if (canVibrate || !apple) return null;
+  const label = document.createElement('label');
+  label.className = 'sr-only';
+  label.setAttribute('aria-hidden', 'true');
+  const input = document.createElement('input');
+  input.type = 'checkbox';
+  input.setAttribute('switch', '');
+  input.tabIndex = -1;
+  label.append(input);
+  document.body.append(label);
+  return label;
+})();
+const canBuzz = canVibrate || !!iosTick;
+
+function buzz(pattern) {
+  if (pref(HAPTIC_PREF) === 'off') return;
+  if (canVibrate) { try { navigator.vibrate(pattern); } catch { /* not now */ } return; }
+  if (iosTick) iosTick.click();
+}
+
+const BUZZ = { right: [14, 40, 22], wrong: 8, cheer: [20, 60, 20, 60, 50], sticker: [10, 30, 10, 30, 10], place: 6, grow: [8, 30, 8] };
+Object.entries(BUZZ).forEach(([k, pattern]) => {
+  const play = sfx[k];
+  sfx[k] = (...a) => { buzz(pattern); return play(...a); };
+});
 
 /* ---------- Pip ----------------------------------------------
    The small amber tile in the logo carries a star: the child, and the
@@ -4888,6 +4997,7 @@ function pipSvg() {
 <ellipse cx="39" cy="75" rx="5.6" ry="3.4" fill="#F0626B" opacity=".45"/><ellipse cx="81" cy="75" rx="5.6" ry="3.4" fill="#F0626B" opacity=".45"/>
 <path class="pip-smile" d="M52 76 Q60 84 68 76" fill="none" stroke="#2A1E12" stroke-width="2.8" stroke-linecap="round"/>
 <path class="pip-open" d="M51 75 Q60 89 69 75 Z" fill="#7A2E1E"/>
+<ellipse class="pip-o" cx="60" cy="79" rx="4.2" ry="4.8" fill="#7A2E1E"/>
 </g>
 <g class="pip-zzz" fill="#5A6472" font-family="Baloo 2, sans-serif" font-weight="800"><text x="90" y="30" font-size="15">z</text><text x="101" y="17" font-size="11">z</text></g>
 </svg>`;
@@ -6019,7 +6129,26 @@ function later(run, fn, ms) {
   run.timers.push(id);
 }
 
+/* A story, a breath, a song or a wiggle can run a minute with no
+   touch at all, and a dimming screen in the middle of one is the end
+   of it. Held only while one of those runs. */
+let wakeLock = null;
+
+async function keepAwake(on) {
+  try {
+    if (on && !wakeLock && 'wakeLock' in navigator && !document.hidden) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } else if (!on && wakeLock) {
+      const w = wakeLock;
+      wakeLock = null;
+      await w.release();
+    }
+  } catch { wakeLock = null; }
+}
+
 function stopActivity() {
+  keepAwake(false);
   const run = state.act;
   if (!run) return;
   run.timers.forEach(clearTimeout);
@@ -6056,6 +6185,7 @@ function startActivity(def, stage) {
   state.act = run;
   stage.replaceChildren();
   stage.className = `act-stage act-stage--${def.type}`;
+  keepAwake(['story', 'breathe', 'wiggle', 'music'].includes(def.type));
   touchDay();
   ({
     quiz: startQuiz, order: startOrder, memory: startMemory, story: startStory, draw: startDraw,
@@ -6113,6 +6243,7 @@ function showEnd(run, o) {
   card.append(...(fromAdv ? [back, again] : [again, back]));
   run.stage.replaceChildren(card);
   el('board').scrollTop = 0;
+  keepAwake(false);
   party(pip);
   sfx.cheer();
   speak(`${title} ${line}`, { rate: 0.9 });
@@ -6134,6 +6265,8 @@ function choiceTiles(choices) {
 
 function quizUi(run) {
   const ui = {
+    top: mk('div', 'act-top'),
+    pip: makePip(),
     dots: mk('div', 'dots'),
     ask: mk('h2', 'ask act-ask'),
     rep: mk('button', 'repeat-btn', '<span aria-hidden="true">🔊</span> Say it again'),
@@ -6142,14 +6275,35 @@ function quizUi(run) {
     explain: mk('p', 'act-explain'),
   };
   ui.explain.setAttribute('aria-live', 'polite');
+  ui.top.append(ui.pip, ui.dots);
   ui.rep.addEventListener('click', () => { if (run.cur) speak(run.cur.say || run.cur.ask); });
   return ui;
+}
+
+/* Pip watches every answer. A right one: a jump and an open smile, and
+   after three in a row a little flame. A wrong one: an "oops" face —
+   surprised, never sad — and, the first time, a kind word. */
+const OOPS = ['Oops! Try another one.', 'Nearly! Have another go.', 'Good try! Look again.', 'Hmm, not that one. Try again!'];
+
+function pipRight(run, firstTry) {
+  pipMood(run.ui.pip, 'cheer', 1000);
+  run.combo = firstTry ? (run.combo || 0) + 1 : 0;
+  if (![3, 5, 8].includes(run.combo)) return;
+  const chip = mk('span', 'combo', `🔥 ${run.combo} in a row!`);
+  run.ui.top.append(chip);
+  setTimeout(() => chip.remove(), 1700);
+}
+
+function pipOops(run) {
+  pipMood(run.ui.pip, 'oops', 1100);
+  run.combo = 0;
+  if (run.wrong === 1) speak(OOPS[rnd(OOPS.length)]);
 }
 
 function startQuiz(run) {
   const ui = quizUi(run);
   run.ui = ui;
-  run.stage.append(ui.dots, ui.ask, ui.rep, ui.show, ui.box, ui.explain);
+  run.stage.append(ui.top, ui.ask, ui.rep, ui.show, ui.box, ui.explain);
   ui.box.addEventListener('click', (e) => onQuizTap(run, e.target.closest('.act-choice')));
   nextQuestion(run);
 }
@@ -6194,6 +6348,7 @@ function onQuizTap(run, b) {
     run.round += 1;
     actDots(run, run.ui.dots);
     run.ui.explain.textContent = q.explain || '';
+    pipRight(run, !run.wrong);
     cheerThen(run, party(b), q);
     later(run, () => nextQuestion(run), 2400 + (q.explain ? q.explain.length * 60 : 0));
     return;
@@ -6201,6 +6356,7 @@ function onQuizTap(run, b) {
   run.wrong += 1;
   wiggle(b);
   sfx.wrong();
+  pipOops(run);
   if (run.wrong === 2) {
     if (q.countAlong) countAlong(run);
     else speak(q.hint || 'Have another look!');
@@ -6223,7 +6379,7 @@ function startOrder(run) {
   ui.slots = mk('div', 'slots');
   ui.pool = mk('div', 'pool');
   run.ui = ui;
-  run.stage.append(ui.dots, ui.ask, ui.rep, ui.show, ui.slots, ui.pool, ui.explain);
+  run.stage.append(ui.top, ui.ask, ui.rep, ui.show, ui.slots, ui.pool, ui.explain);
   ui.pool.addEventListener('click', (e) => onOrderTap(run, e.target.closest('.act-tile')));
   nextOrder(run);
 }
@@ -6283,6 +6439,7 @@ function onOrderTap(run, b) {
     run.stars += 1;
     actDots(run, run.ui.dots);
     run.ui.explain.textContent = q.explain || '';
+    pipRight(run, !run.wrong);
     later(run, () => { sfx.right(); cheerThen(run, party(run.ui.slots), q); }, 450);
     later(run, () => nextOrder(run), 2900 + (q.explain ? q.explain.length * 55 : 0));
     return;
@@ -6290,6 +6447,7 @@ function onOrderTap(run, b) {
   run.wrong += 1;
   wiggle(b);
   sfx.wrong();
+  pipOops(run);
   if (run.wrong >= 2) {
     const want = [...run.ui.pool.children].find((x) => !x.disabled && x.tile.value === q.answer[run.pos]);
     if (want) want.classList.add('is-hint');
@@ -7474,8 +7632,60 @@ el('wiggleToggle').addEventListener('change', (e) => {
   saveJourney();
 });
 
+/* Sound and touch, under ⚙: which voice reads to the child, the haptic
+   tick, and the menu music. The voice list is this device's English
+   voices, best first, so a grown-up can hear them and pick the one
+   that sounds most like a person. */
+function renderSoundSettings() {
+  const sel = el('voiceSelect');
+  const voices = englishVoices().sort((a, b) => voiceScore(b) - voiceScore(a));
+  el('voiceRow').classList.toggle('is-hidden', !voices.length);
+  el('voiceTry').classList.toggle('is-hidden', !voices.length);
+  const auto = new Option(`Best on this device${pickVoice() ? ` (${pickVoice().name})` : ''}`, '');
+  sel.replaceChildren(auto, ...voices.filter((v) => voiceScore(v) > -100).map((v) => new Option(`${v.name}${FINE_VOICES.test(v.name) ? ' ★' : ''}`, v.name)));
+  sel.value = pref(VOICE_PREF) || '';
+  if (sel.value !== (pref(VOICE_PREF) || '')) sel.value = '';
+  el('hapticRow').classList.toggle('is-hidden', !canBuzz);
+  el('hapticToggle').checked = pref(HAPTIC_PREF) !== 'off';
+  el('musicToggle').checked = pref(MUSIC_PREF) === 'on';
+}
+
+el('voiceSelect').addEventListener('change', (e) => {
+  setPref(VOICE_PREF, e.target.value);
+  chosenVoice = null;
+  pickVoice();
+  speak('Hello! I’m Pip. Let’s learn together!');
+});
+el('voiceTry').addEventListener('click', () => speak('Hello! I’m Pip. Let’s learn together!'));
+el('hapticToggle').addEventListener('change', (e) => {
+  setPref(HAPTIC_PREF, e.target.checked ? 'on' : 'off');
+  if (e.target.checked) buzz([14, 40, 22]);
+});
+el('musicToggle').addEventListener('change', (e) => setPref(MUSIC_PREF, e.target.checked ? 'on' : 'off'));
+
+/* How to install, said for the browser in hand. Chrome, Edge and
+   Samsung Internet offer a real button (the beforeinstallprompt event,
+   above); Safari, Firefox and the rest need the words. */
+function installAdvice() {
+  const ua = navigator.userAgent;
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
+    || document.referrer.startsWith('android-app://');
+  if (standalone) return 'WeKids is installed on this device. It opens full-screen, from its own icon, and works without a signal.';
+  if (installEvent) return 'Installs WeKids like an app: its own icon, full-screen, and it works without a signal.';
+  const apple = /iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (apple) return 'On iPhone and iPad: tap the Share button (a square with an arrow), then “Add to Home Screen”.';
+  if (/Android/.test(ua) && /Firefox/.test(ua)) return 'In Firefox: open the ⋮ menu and choose “Install”.';
+  if (/Android/.test(ua)) return 'Open the browser menu (⋮) and choose “Install app” or “Add to Home screen”.';
+  if (/Firefox/.test(ua)) return 'Firefox on a computer can’t install apps. Open WeKids in Chrome or Edge to install it, or bookmark this page.';
+  if (/Macintosh/.test(ua) && /Version\/\d+.*Safari/.test(ua)) return 'In Safari: File menu, then “Add to Dock”.';
+  if (/Chrome|Edg/.test(ua)) return 'Look for the install icon at the right of the address bar, or open the browser menu and choose “Install WeKids”.';
+  return 'Use your browser’s menu to add WeKids to your home screen or desktop.';
+}
+
 function renderGrownUpSettings() {
   renderKids();
+  renderSoundSettings();
+  el('installHelp').textContent = installAdvice();
   renderWeekReport();
   renderAgeSwitches();
   const sel = el('limitSelect');
@@ -7517,6 +7727,86 @@ el('printBtn').addEventListener('click', () => {
   buildReport();
   window.print();
 });
+
+/* ---------- Soft music on the menus ---------------------------------
+   Off unless a grown-up turns it on. When on, a slow, quiet tune — our
+   own, on the five notes that can't clash — plays on the home screen,
+   the garden, the stickers, the adventure path and the lists of games.
+   Never inside a game, a story or a first-words screen, where a voice
+   is teaching; never under a voice; never before the first tap. */
+const MUSIC_PREF = 'wekids-music';
+const PENTA = [261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25];
+/* [note, beats] — two phrases that answer each other, then a rest. */
+const TUNE = [[4, 1], [5, 1], [6, 2], [5, 1], [4, 1], [2, 2], [3, 1], [4, 1], [5, 2], [3, 1], [2, 1], [0, 2],
+  [2, 1], [4, 1], [5, 2], [7, 1], [6, 1], [5, 2], [4, 1], [3, 1], [2, 2], [1, 1], [2, 1], [0, 3], [-1, 4]];
+let tuneAt = 0;
+let tuneWait = 0;
+
+function musicWanted() {
+  return pref(MUSIC_PREF) === 'on' && !state.muted && !document.hidden && lastActive > 0
+    && !!audioCtx && audioCtx.state === 'running'
+    && (SCREEN_DRAW[state.screen] || (TOPICS[state.screen] && !state.act))
+    && !overlaysOpen() && !talking();
+}
+
+setInterval(() => {
+  if (tuneWait > 0) { tuneWait -= 1; return; }
+  if (!musicWanted()) return;
+  const [n, beats] = TUNE[tuneAt];
+  tuneAt = (tuneAt + 1) % TUNE.length;
+  tuneWait = beats - 1;
+  if (n < 0) return;
+  tone(PENTA[n], 1.5, 'sine', 0.03);
+  if (tuneAt % 6 === 1) tone(PENTA[n] / 2, 2.4, 'triangle', 0.018);
+}, 560);
+
+/* ---------- A remote control, or a keyboard ------------------------
+   Smart-TV browsers drive a page with four arrows, OK and Back. Where
+   the screen has things to step through (the letters, the shelves) the
+   arrows do that, as they always did; everywhere else they move the
+   focus ring to the nearest button that way, and OK presses it. On a
+   television the remote is the child's own hand, so it plays the
+   games too. Back goes up a level. */
+
+const ARROW_DIRS = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
+const BACK_KEYS = new Set(['GoBack', 'BrowserBack', 'Backspace', 'XF86Back']);
+
+function focusables() {
+  const open = [whoWrap, langWrap, restWrap, wiggleWrap, parentWrap, cheerWrap].find((w) => !w.classList.contains('is-hidden'));
+  const scope = open || document.querySelector('.app');
+  return [...scope.querySelectorAll('button, a[href], input, select, [tabindex]:not([tabindex="-1"])')]
+    .filter((x) => !x.disabled && x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden');
+}
+
+/* The nearest thing that way, counting sideways distance double so the
+   ring goes straight before it goes diagonally. */
+function moveFocus([dx, dy]) {
+  const list = focusables();
+  if (!list.length) return false;
+  const cur = document.activeElement;
+  if (!list.includes(cur)) {
+    (list.find((x) => x.closest('.board, .panel')) || list[0]).focus();
+    return true;
+  }
+  const a = cur.getBoundingClientRect();
+  const ax = a.left + a.width / 2;
+  const ay = a.top + a.height / 2;
+  let best = null;
+  let bestScore = Infinity;
+  list.forEach((x) => {
+    if (x === cur) return;
+    const r = x.getBoundingClientRect();
+    const along = dx ? (r.left + r.width / 2 - ax) * dx : (r.top + r.height / 2 - ay) * dy;
+    if (along <= 2) return;
+    const across = dx ? Math.abs(r.top + r.height / 2 - ay) : Math.abs(r.left + r.width / 2 - ax);
+    const score = along + across * 2;
+    if (score < bestScore) { bestScore = score; best = x; }
+  });
+  if (!best) return false;
+  best.focus({ preventScroll: true });
+  best.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  return true;
+}
 
 /* ---------- Children ---------------------------------------------
    Kept in the grown-ups drawer: add, name, pick a picture, change who

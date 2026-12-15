@@ -41,7 +41,17 @@ daily limit, and when it is up Pip finishes the game in hand and goes to sleep.
 | **Children** | Several children on one device — siblings, or a classroom's tablet. Each has their own stars, garden, stickers, age and play time; with more than one, WeKids opens on "Who is playing?" and Pip greets the child by name. Added, named and deleted under ⚙. |
 
 Every game gets a little harder after a set that was nearly all right first time, and a little
-easier after one that wasn't. A wrong answer costs nothing; twice wrong and Pip helps; and the
+easier after one that wasn't. Pip watches every answer — a jump for a right one, an "oops" face
+and a kind word for a wrong one, a flame for three in a row — and on phones that can, each answer
+has its own gentle vibration.
+
+### Sound, touch and screens
+
+The device's most natural voice is chosen automatically (a grown-up can pick another and hear it
+under ⚙), speech is paced for the child's age, and sound effects step back while a voice is
+talking. Optional soft music plays on the menus only. Every screen is checked from a 320-point
+phone to a 4K television, upright and on its side; TV remotes and keyboards can drive the whole
+app, and iPhones and iPads get proper launch screens. A wrong answer costs nothing; twice wrong and Pip helps; and the
 answer glows before a child can get upset.
 
 ### First words (the fridge door)
@@ -134,7 +144,9 @@ garden: the subjects follow the age, a game plays through and is remembered, spe
 story, the day's adventure, the garden and stickers, the daily limit (and that it waits for the
 game in hand), the printed report and reset. `tests/e2e/profiles.spec.js` covers children: the
 first keeps the original keys, a second starts fresh, the start-up picker, deleting one child's
-data only, and names that are only ever text.
+data only, and names that are only ever text. `tests/e2e/polish.spec.js` covers voices (choice,
+pacing, the offline retry), haptics, Pip's reactions, the remote control, install help, the iOS
+launch images, and every screen at a small phone, a phone on its side and a television.
 
 WebKit on Linux needs system libraries once: `sudo npx playwright install-deps webkit`. WebKit is
 not iOS: before a release, check on a real iPhone and iPad that sound plays on the first tap after

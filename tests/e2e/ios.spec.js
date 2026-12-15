@@ -370,6 +370,9 @@ test.describe('iOS Safari', () => {
        recording (app.js 141 KB -> 190 KB, 61 KB gzipped). The build
        does not minify app.js yet; doing so would win most of it back. */
     expect(t.js, 'JS, uncompressed bytes').toBeLessThan(300 * 1024);
-    expect(t.css, 'CSS, uncompressed bytes').toBeLessThan(80 * 1024);
+    /* 96 KB since the learning garden, children, and layouts for every
+       screen from a 320-point phone to a television (63 KB -> 81 KB,
+       17 KB gzipped). */
+    expect(t.css, 'CSS, uncompressed bytes').toBeLessThan(96 * 1024);
   });
 });

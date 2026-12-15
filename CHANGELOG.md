@@ -2,6 +2,56 @@
 
 All notable changes to WeKids. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.2.0 — 2026-12-15
+
+**Sound, touch, and every screen.** WeKids now sounds better, can be felt, installs properly on
+each kind of device, and fits every screen from a 320-point phone to a television.
+
+### Added
+- **Better voices.** Every voice on the device is scored: natural, neural and enhanced voices
+  first, then the well-known clear ones, then anything on the device itself; novelty voices
+  (Zarvox, Bubbles, a pipe organ) and robotic eSpeak voices are never picked. A grown-up can
+  hear and choose the voice under ⚙ → *Sound and touch*. If an online voice fails offline, the
+  same line is said at once by the best voice on the device.
+- **Speech paced by age**: a little slower and brighter for 3–4, nearer a grown-up's talk for 7–9.
+- **Haptics** on phones that have them: a double pulse for a right answer, the faintest tick for
+  a wrong one, a flourish for a finished game or a sticker. Android vibrates; iPhone (iOS 18+)
+  gets the system's own tick. A grown-up can turn it off; mute leaves it on.
+- **Pip in every game**, beside the progress dots: jumps for a right answer, an "oops" face (never
+  a sad one) and a kind word for a wrong one, and a 🔥 flame for three, five and eight in a row.
+- **Soft music on the menus**, off unless a grown-up turns it on: a slow original tune on the
+  pentatonic scale, never inside a game or a story, never under a voice.
+- **iPhone and iPad launch screens**: 30 images, one per screen size (both ways round on iPad),
+  drawn by `npm run brand -- splash`, which also writes their tags into `index.html`.
+- **Install help for this browser** in the grown-ups panel: the Share sheet on iPhone and iPad,
+  *Add to Dock* in Safari on a Mac, the menu in Firefox and other Android browsers, the address
+  bar in Chrome and Edge, or "installed" when it is.
+- **TV remotes and keyboards**: on screens with nothing to step through, the arrow keys move a
+  large focus ring to the nearest button that way and OK presses it; Back, Backspace and Escape
+  go up a level.
+- **The screen stays awake** through a story, breathing, a song or a wiggle.
+- `tests/e2e/polish.spec.js`: 13 tests — voice choice, pacing and the offline retry, no fetches
+  for lines that have no recording, haptics, Pip's reactions, the streak flame, the remote
+  control, install help, every launch image, and every screen at 320×568, 844×390 and 1920×1080.
+
+### Changed
+- Layout, checked on every screen, game and panel at 18 sizes from 320×568 to 3840×2160:
+  - the home screen no longer scrolls sideways on phones under 375 points (the week now has its
+    own row);
+  - the back button is never squeezed below 44 points; the score drops its word under 360;
+  - every answer is on screen without scrolling on small phones, phones on their side and
+    tablets in landscape — where there is width to spare, the question and its picture sit left
+    and the answers right;
+  - worded answers sit two by two; the body-part words and the panel's links are full-size
+    targets;
+  - big monitors and televisions get wider rooms and bigger cards; 4K screens at one pixel per
+    point are drawn half a size up.
+- A wrong answer sounds like a curious "boop?", not a low thud.
+- Effects play at a little over half volume while a voice is talking.
+- A spoken line with no recording is no longer requested from the server on a device with no voice.
+- The Android app's built-in manifest carries the new description and the adventure shortcut.
+- The CSS budget in the iPhone speed test is 96 KB (81 KB, 17 KB gzipped).
+
 ## 1.1.0 — 2026-12-15
 
 **The learning garden.** WeKids grows from a first-words board for ages 3–6 into a learning
