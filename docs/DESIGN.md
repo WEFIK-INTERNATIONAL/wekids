@@ -4,7 +4,7 @@ Letters, numbers, pictures and colours on a fridge door, in five languages —
 and, since 1.1, a learning garden of maths, reading, science, puzzles, stories,
 art, music and calm. Built for a child of 3 to 9 with a grown-up nearby.
 
-WeKids is a WEFIK product, served at [wekids.wefik.world](https://wekids.wefik.world).
+WeKids is a WEFIK product, served at [wekids.wefik.in](https://wekids.wefik.in).
 
 ---
 
@@ -834,6 +834,30 @@ tick for each of the same moments. Mute leaves haptics on — a silent tablet in
 when they help most — and a grown-up can turn them off.
 
 ---
+
+## Opening, and motion
+
+**The preloader** is in `index.html` itself, markup and styles, so it is on screen at the first
+paint, before the stylesheet's fonts or the script arrive. It is the launch image an installed app
+already shows (the mark and the name, centred on `#F4F7FA`), so an installed WeKids goes from the
+system's launch screen to the page with nothing visible changing — then it comes alive: the W
+drops in, the star pops into the gap cut for it, the name slides in. The dots only appear after
+0.9 s, so a fast load never shows a "loading" signal at all.
+
+It leaves two frames after the first screen is drawn, fading over a finished board. The first
+opening of a visit waits until 0.65 s, so the mark has landed rather than vanishing mid-bounce; a
+reload in the same visit fades at once. It never takes a tap (`pointer-events: none`), and its own
+CSS removes it after twelve seconds, so a script that fails can't leave a child staring at a logo.
+
+**Screens** fade in. Their content rises 10 px as it does, but never the screen itself: a transform
+on a screen — even the identity matrix an animation leaves behind with `fill: both` — makes it the
+containing block of its `position: fixed` speak bar, which then sits at the bottom of the screen's
+content instead of the window, off the bottom of any screen shorter than its grid (an iPad on its
+side, for one). The speak bar is the only fixed element inside a screen; it is left out by name.
+
+Every button answers a press (it shrinks a little), and with a mouse the cards lift under the
+pointer. Reduced motion turns all of it off: screens simply appear, and the preloader is a still
+logo that goes when the board is ready.
 
 ## Every screen
 

@@ -1503,6 +1503,7 @@ button {
   transition: opacity 0.15s ease;
 }
 .soft-btn:disabled { opacity: 0.45; cursor: default; }
+a.soft-btn { display: block; text-align: center; text-decoration: none; }
 
 .offline { margin-bottom: 12px; }
 
@@ -2278,7 +2279,13 @@ button {
 .adv-pip.is-done { background: #FFD43B; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); }
 
 @media (min-width: 700px) {
-  .hero { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "pip say adv"; padding: 16px 20px; }
+  .hero { padding: 16px 20px; }
+}
+/* The adventure and the Journey side by side take about 490px; until
+   there is that much beside Pip and the greeting, they get a row of
+   their own (a tablet held upright squeezed the greeting to 75px). */
+@media (min-width: 980px) {
+  .hero { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "pip say adv"; }
 }
 
 /* The week: seven days, a sun on each one played. Today is ringed. */
@@ -3236,7 +3243,7 @@ button {
 @keyframes egg-wobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
 .hero-go { grid-area: adv; display: flex; gap: 10px; }
 .hero-go > .adv-btn { flex: 1; }
-.map-btn { background: linear-gradient(180deg, #5A8FEA, var(--m4)); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 4px 0 #1F4FA8, 0 8px 14px rgba(33, 37, 44, 0.18); }
+.map-btn { background: linear-gradient(180deg, #3A73D9, var(--m4)); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 4px 0 #1F4FA8, 0 8px 14px rgba(33, 37, 44, 0.18); }
 .map-level { font-size: 13px; font-weight: 700; opacity: 0.95; }
 @media (max-width: 519px) {
   .hero-go > .adv-btn { min-height: 60px; padding: 8px 10px; gap: 8px; font-size: 15px; }
@@ -3301,23 +3308,23 @@ button {
 
 /* Bubbles rise through their own patch of sky. */
 .pop-field { position: relative; height: min(58vh, 520px); margin-top: 8px; overflow: hidden; border-radius: 24px; background: linear-gradient(180deg, #CFEFFF, #EAF8FF 60%, #D7F3E3); box-shadow: inset 0 0 0 1px var(--hairline); touch-action: manipulation; }
-.bubble {
+.pop-bubble {
   position: absolute; bottom: calc(-1 * var(--size)); display: grid; place-items: center;
   width: var(--size); height: var(--size); border-radius: 50%; font-family: var(--font-emoji); font-size: calc(var(--size) * 0.44); color: var(--ink);
   background: radial-gradient(circle at 32% 28%, #fff 0 12%, hsla(var(--hue), 90%, 80%, 0.55) 13%, hsla(var(--hue), 85%, 70%, 0.35) 70%, hsla(var(--hue), 80%, 55%, 0.5));
   box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85), 0 4px 10px rgba(33, 37, 44, 0.12);
   animation: bubble-rise var(--rise) linear forwards;
 }
-.bubble span { animation: bubble-sway 2.4s ease-in-out infinite; }
-.bubble--text { font-family: var(--font-display); font-weight: 800; font-size: calc(var(--size) * 0.3); }
-.bubble.is-popped { animation: bubble-pop 0.35s ease-out forwards; }
-.pop-field.is-done .bubble:not(.is-popped) { opacity: 0.35; }
+.pop-bubble span { animation: bubble-sway 2.4s ease-in-out infinite; }
+.pop-bubble--text { font-family: var(--font-display); font-weight: 800; font-size: calc(var(--size) * 0.3); }
+.pop-bubble.is-popped { animation: bubble-pop 0.35s ease-out forwards; }
+.pop-field.is-done .pop-bubble:not(.is-popped) { opacity: 0.35; }
 @keyframes bubble-rise { to { transform: translateY(calc(-1 * var(--travel))); } }
 @keyframes bubble-sway { 50% { transform: translateX(6px); } }
 @keyframes bubble-pop { to { opacity: 0; transform: translateY(calc(-1 * var(--travel) * 0.5)) scale(1.6); } }
 @media (prefers-reduced-motion: reduce) {
-  .pop-field .bubble { animation-duration: var(--rise) !important; }
-  .pop-field .bubble.is-popped { animation-duration: 0.2s !important; }
+  .pop-field .pop-bubble { animation-duration: var(--rise) !important; }
+  .pop-field .pop-bubble.is-popped { animation-duration: 0.2s !important; }
 }
 
 /* Tracing: a faint letter, a canvas over it for the finger. */
@@ -3343,7 +3350,7 @@ button {
 
 /* Dot to dot. */
 .dot-board { position: relative; width: min(100%, 52vh, 440px); aspect-ratio: 1; margin: 10px auto; border-radius: 24px; background: #fff; box-shadow: inset 0 0 0 1px var(--hairline), 0 6px 16px rgba(33, 37, 44, 0.1); }
-.dot-board svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dot-board svg { position: absolute; top: 22px; left: 22px; width: calc(100% - 44px); height: calc(100% - 44px); }
 .dot-fill { opacity: 0; transition: opacity 0.6s; }
 .dot-board.is-done .dot-fill { opacity: 0.85; }
 .dot-reveal { position: absolute; left: 50%; top: 50%; font-family: var(--font-emoji); font-size: 64px; opacity: 0; transform: translate(-50%, -50%) scale(0.2); transition: opacity 0.4s, transform 0.5s var(--ease-pop); }
@@ -3369,3 +3376,31 @@ button {
 .reveal-img { width: 100%; height: 100%; object-fit: cover; transform: scale(4); filter: blur(12px); }
 .reveal-box.is-opening .reveal-img { transform: scale(1.05); filter: blur(0); transition: transform 10s cubic-bezier(0.3, 0, 0.6, 1), filter 9s ease-out; }
 .reveal-box.is-open .reveal-img { transform: scale(1); filter: none; transition: transform 0.4s, filter 0.3s; }
+
+/* ---------- Motion polish -----------------------------------------
+   A screen's content rises a little as it opens. The screen itself only
+   fades: a transform on it would become the box the fixed speak bar
+   sits in, and push the bar off a short screen. Every control from the
+   Journey, eggs and games answers a press, and with a mouse the cards
+   lift under the pointer. Reduced motion keeps none of it. */
+.screen:not(.is-hidden) > :not(.speak-bar) { animation: rise-in 0.34s var(--ease-pop) backwards; }
+@keyframes rise-in { from { opacity: 0; transform: translateY(10px); } }
+
+.level-node, .friend, .map-btn, .egg-card, .jig-piece, .dot-pt, .file-btn { transition: transform 0.15s var(--ease-pop), box-shadow 0.15s; }
+.level-node:active, .friend:active, .map-btn:active, .egg-card:active, .jig-piece:active, .file-btn:active { transform: scale(0.94); }
+.egg-btn:active { transform: scale(0.9); }
+.dot-pt:active { transform: translate(-50%, -50%) scale(0.86); }
+
+@media (hover: hover) and (pointer: fine) {
+  .home-card, .shelf-card, .game-card, .act-card, .adv-btn { transition: transform 0.18s var(--ease-pop), filter 0.18s; }
+  .home-card:hover:not(:active), .shelf-card:hover:not(:active), .game-card:hover:not(:active), .act-card:hover:not(:active),
+  .level-node:hover:not(:active), .friend:hover:not(:active) { transform: translateY(-3px); filter: brightness(1.04); }
+  .map-btn:hover:not(:active), .adv-btn:hover:not(:active) { transform: translateY(-2px); }
+  .dot-pt:hover:not(:active) { transform: translate(-50%, -50%) scale(1.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen:not(.is-hidden) > :not(.speak-bar) { animation: none; }
+  .home-card:hover, .shelf-card:hover, .game-card:hover, .act-card:hover, .level-node:hover, .friend:hover,
+  .map-btn:hover, .adv-btn:hover { transform: none; }
+}

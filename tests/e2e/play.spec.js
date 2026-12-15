@@ -78,14 +78,15 @@ test('a full egg hatches a new friend', async ({ page }) => {
 });
 
 test('number bubbles end when enough right ones are popped', async ({ page }) => {
+  test.setTimeout(60000); // bubbles rise in real time, a few a second
   await seed(page);
   await open(page);
   await page.evaluate(() => navigate({ screen: 'maths', sub: 'pop-num' }));
   await expect.poll(async () => page.evaluate(() => {
-    const good = [...document.querySelectorAll('.bubble')].find((b) => b.ok && !b.popped);
+    const good = [...document.querySelectorAll('.pop-bubble')].find((b) => b.ok && !b.popped);
     if (good) good.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     return state.act.ended;
-  }), { timeout: 30000, intervals: [250] }).toBe(true);
+  }), { timeout: 55000, intervals: [250] }).toBe(true);
 });
 
 test('tracing passes only when the letter is covered', async ({ page }) => {
@@ -206,4 +207,33 @@ test('the download page offers every way, and marks the one for this device', as
   await expect(desk.locator('#opt-pwa')).toHaveClass(/is-best/);
   await desk.goto('/');
   await expect(desk.locator('.panel a[href="get.html"]')).toHaveCount(1);
+});
+
+test('the preloader is in the page itself, never takes a tap, and leaves once the board is drawn', async ({ page }) => {
+  await seed(page);
+  expect(await (await page.request.get('/')).text()).toContain('id="boot"');
+  await page.goto('/');
+  const boot = page.locator('#boot');
+  if (await boot.count()) expect(await boot.evaluate((b) => getComputedStyle(b).pointerEvents)).toBe('none');
+  await expect(boot).toHaveCount(0, { timeout: 4000 });
+  await page.reload();
+  await expect(boot).toHaveCount(0, { timeout: 1500 }); // a reload in the same visit fades at once
+});
+
+test('Pip\'s greeting is a speech bubble that fits, beside Pip, on a tablet and a laptop', async ({ browser }) => {
+  for (const [width, height] of [[768, 1024], [844, 390], [1280, 800]]) {
+    const page = await browser.newPage({ viewport: { width, height } });
+    await seed(page);
+    await page.goto('/');
+    await page.waitForFunction(() => typeof levelDef === 'function');
+    const say = await page.evaluate(() => {
+      const b = document.getElementById('heroBubble');
+      const s = document.querySelector('.hero-say');
+      return { position: getComputedStyle(b).position, over: s.scrollWidth - s.clientWidth, width: b.getBoundingClientRect().width };
+    });
+    expect(say.position, `${width}: the greeting is laid out, not floated like a game bubble`).not.toBe('absolute');
+    expect(say.over, `${width}: nothing spills out of the greeting`).toBeLessThanOrEqual(0);
+    expect(say.width, `${width}: the greeting has room`).toBeGreaterThan(200);
+    await page.close();
+  }
 });

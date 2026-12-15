@@ -12,7 +12,7 @@
 <meta name="description" content="WeKids is a learning garden for children aged 3–9: first words in English, বাংলা, Español, Français and العربية, plus maths, reading, science, puzzles, stories, drawing and music, a short daily adventure that ends off the screen, and a progress report for grown-ups. No ads, no accounts, and it works offline. A WEFIK product.">
 <meta name="author" content="WEFIK">
 <title>WeKids — Letters, Numbers &amp; First Words</title>
-<link rel="canonical" href="https://wekids.wefik.world/">
+<link rel="canonical" href="https://wekids.wefik.in/">
 
 <!-- Installable. The manifest carries the name, the icons and the
      screenshots Chrome shows in its install sheet; iOS reads none of it
@@ -72,12 +72,12 @@
 <meta property="og:site_name" content="WeKids">
 <meta property="og:title" content="WeKids — Letters, Numbers &amp; First Words">
 <meta property="og:description" content="A learning garden for ages 3–9: first words in five languages, maths, reading, science, stories, art and music, with a daily adventure that ends off the screen. No ads, no accounts. A WEFIK product.">
-<meta property="og:url" content="https://wekids.wefik.world/">
-<meta property="og:image" content="https://wekids.wefik.world/og.png?v=1">
+<meta property="og:url" content="https://wekids.wefik.in/">
+<meta property="og:image" content="https://wekids.wefik.in/og.png?v=2">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The WeKids logo beside four fridge magnets — a red A, a green অ, a purple Ñ and a photograph of a lion — with the languages English, বাংলা, Español, Français and العربية, and the address wekids.wefik.world.">
+<meta property="og:image:alt" content="The WeKids logo beside four fridge magnets — a red A, a green অ, a purple Ñ and a photograph of a lion — with the languages English, বাংলা, Español, Français and العربية, and the address wekids.wefik.in.">
 <meta property="og:locale" content="en_GB">
 <meta property="og:locale:alternate" content="bn_BD">
 <meta property="og:locale:alternate" content="es_ES">
@@ -86,13 +86,43 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="WeKids — Letters, Numbers &amp; First Words">
 <meta name="twitter:description" content="A learning garden for ages 3–9: first words in five languages, maths, reading, science, stories, art and music, with a daily adventure that ends off the screen. No ads, no accounts. A WEFIK product.">
-<meta name="twitter:image" content="https://wekids.wefik.world/og.png?v=1">
-<meta name="twitter:image:alt" content="The WeKids logo beside four fridge magnets — a red A, a green অ, a purple Ñ and a photograph of a lion — with the languages English, বাংলা, Español, Français and العربية, and the address wekids.wefik.world.">
+<meta name="twitter:image" content="https://wekids.wefik.in/og.png?v=2">
+<meta name="twitter:image:alt" content="The WeKids logo beside four fridge magnets — a red A, a green অ, a purple Ñ and a photograph of a lion — with the languages English, বাংলা, Español, Français and العربية, and the address wekids.wefik.in.">
 <!-- What search engines show as an app result. A data block, not a
      script: the Content-Security-Policy never runs it. -->
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"WeKids","url":"https://wekids.wefik.world/","applicationCategory":"EducationalApplication","operatingSystem":"Web, Android","inLanguage":["en","bn","es","fr","ar"],"audience":{"@type":"PeopleAudience","suggestedMinAge":3,"suggestedMaxAge":9},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"WEFIK"},"image":"https://wekids.wefik.world/og.png?v=1"}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"WeKids","url":"https://wekids.wefik.in/","applicationCategory":"EducationalApplication","operatingSystem":"Web, Android","inLanguage":["en","bn","es","fr","ar"],"audience":{"@type":"PeopleAudience","suggestedMinAge":3,"suggestedMaxAge":9},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"WEFIK"},"image":"https://wekids.wefik.in/og.png?v=2"}
 </script>
+
+<!-- The preloader's own styles: here, not in styles.css, so it is ready
+     at the very first paint. -->
+<style>
+.boot { position: fixed; inset: 0; z-index: 9999; display: grid; place-content: center; justify-items: center; gap: 28px; background: #F4F7FA; pointer-events: none; animation: boot-away 0.4s ease 12s forwards; }
+.boot.is-done { animation: boot-away 0.45s ease forwards; }
+.boot-lockup { display: flex; align-items: center; gap: clamp(10px, 2.4vmin, 22px); transition: transform 0.45s ease; }
+.boot.is-done .boot-lockup { transform: scale(1.06); }
+.boot-mark { width: clamp(84px, 17vmin, 150px); height: auto; overflow: visible; }
+.boot-word { height: clamp(54px, 10.5vmin, 94px); width: auto; animation: boot-word 0.55s cubic-bezier(.2, .8, .2, 1) 0.3s both; }
+.boot-w, .boot-star { transform-box: fill-box; }
+.boot-w { transform-origin: 50% 100%; animation: boot-drop 0.7s cubic-bezier(.34, 1.4, .64, 1) both; }
+.boot-star { transform-origin: 50% 50%; animation: boot-pop 0.6s cubic-bezier(.34, 1.56, .64, 1) 0.28s both, boot-twinkle 2.6s ease-in-out 1.2s infinite; }
+.boot-dots { display: flex; gap: 10px; opacity: 0; animation: boot-show 0.3s ease 0.9s forwards; }
+.boot-dots i { width: 11px; height: 11px; border-radius: 50%; background: #2E6BD4; animation: boot-dot 1s ease-in-out infinite; }
+.boot-dots i:nth-child(2) { background: #F2A122; animation-delay: 0.15s; }
+.boot-dots i:nth-child(3) { background: #34A05B; animation-delay: 0.3s; }
+@keyframes boot-drop { 0% { opacity: 0; transform: translateY(-40%) rotate(-8deg) scale(0.9); } 60% { opacity: 1; transform: translateY(4%) scale(1.03, 0.95); } 100% { transform: none; } }
+@keyframes boot-pop { 0% { opacity: 0; transform: scale(0) rotate(-120deg); } 100% { opacity: 1; transform: none; } }
+@keyframes boot-twinkle { 0%, 70%, 100% { transform: none; } 80% { transform: rotate(14deg) scale(1.08); } 90% { transform: rotate(-6deg); } }
+@keyframes boot-word { from { opacity: 0; transform: translateX(-14px); } }
+@keyframes boot-show { to { opacity: 1; } }
+@keyframes boot-dot { 0%, 80%, 100% { transform: none; opacity: 0.5; } 40% { transform: translateY(-9px); opacity: 1; } }
+@keyframes boot-away { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) {
+  .boot-w, .boot-star, .boot-word, .boot-dots i { animation: none; }
+  .boot.is-done .boot-lockup { transform: none; }
+}
+</style>
+<noscript><style>.boot { display: none; }</style></noscript>
 
 <!-- Opened straight off the disk, the page takes its fonts from Google
      and its styles and script from beside it. The build (app/vite.config.ts)
@@ -105,6 +135,41 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+
+<!-- The preloader: WeKids drawn from this page alone, so it shows at once,
+     picking up where a phone's own launch screen leaves off. app.js fades it
+     out when the first screen is drawn. Nothing in it can be tapped. -->
+<div class="boot" id="boot" aria-hidden="true">
+  <div class="boot-lockup">
+    <svg class="boot-mark" viewBox="40 48 432 412">
+      <defs>
+        <rect id="bk-big" x="56" y="64" width="276" height="276" rx="62"/>
+        <rect id="bk-small" x="300" y="282" width="150" height="150" rx="36"/>
+        <mask id="bk-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+          <rect width="512" height="512" fill="#fff"/>
+          <use href="#bk-small" transform="rotate(9 375 357)" fill="#000" stroke="#000" stroke-width="24" stroke-linejoin="round"/>
+          <use href="#bk-small" transform="translate(0 12) rotate(9 375 357)" fill="#000" stroke="#000" stroke-width="24" stroke-linejoin="round"/>
+        </mask>
+      </defs>
+      <g class="boot-w"><g mask="url(#bk-gap)">
+        <use href="#bk-big" transform="translate(0 14) rotate(-7 194 202)" fill="#1F4FA8"/>
+        <g transform="rotate(-7 194 202)">
+          <use href="#bk-big" fill="#2E6BD4"/>
+          <path d="M108 142 L148 268 L194 178 L240 268 L280 142" fill="none" stroke="#fff" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+      </g></g>
+      <g class="boot-star">
+        <use href="#bk-small" transform="translate(0 12) rotate(9 375 357)" fill="#C87A0A"/>
+        <g transform="rotate(9 375 357)">
+          <use href="#bk-small" fill="#F2A122"/>
+          <path d="M375 314 L386.8 342.8 L417.8 345.1 L394 365.2 L401.5 395.4 L375 379 L348.5 395.4 L356 365.2 L332.2 345.1 L363.2 342.8 Z" fill="#fff" stroke="#fff" stroke-width="9" stroke-linejoin="round"/>
+        </g>
+      </g>
+    </svg>
+    <img class="boot-word" src="icons/wekids-wordmark.svg" alt="" width="1020" height="332">
+  </div>
+  <div class="boot-dots"><i></i><i></i><i></i></div>
+</div>
 
 <div class="app">
 
@@ -527,7 +592,7 @@
       <span aria-hidden="true">⬇</span> Add to home screen
     </button>
     <p class="panel-note install-help" id="installHelp"></p>
-    <p class="panel-note"><a href="get.html" target="_blank" rel="noopener">Every way to get WeKids</a>: the Android app, iPhone and iPad, computers and TVs.</p>
+    <a class="soft-btn" href="get.html" target="_blank" rel="noopener"><span aria-hidden="true">📲</span> Every way to get WeKids: Android app, iPhone, iPad, TV</a>
 
     <div class="offline is-hidden" id="offlineBox">
       <div class="offline-say">

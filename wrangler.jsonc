@@ -19,12 +19,12 @@
     // the service worker filed it as that sound for good.
     "not_found_handling": "404-page"
   },
-  // A custom domain needs wefik.world to be a zone on the account;
+  // A custom domain needs wefik.in to be a zone on the account;
   // Cloudflare makes the DNS record and the certificate itself. The
   // domain is also written in index.html (canonical, og:), robots.txt,
   // sitemap.xml, privacy.html and android/twa-manifest.json.
   "routes": [
-    { "pattern": "wekids.wefik.world", "custom_domain": true }
+    { "pattern": "wekids.wefik.in", "custom_domain": true }
   ],
   "observability": {
     "enabled": true

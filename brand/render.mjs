@@ -109,10 +109,10 @@ async function icons(browser) {
 async function shots(browser, base) {
   /* New names whenever they change: /icons/ is cached for a year. */
   const jobs = [
-    { path: '/', w: 412, h: 915, scale: 2, mobile: true, out: 'icons/shot2-phone-home.jpg' },
-    { path: '/?screen=map', w: 412, h: 915, scale: 2, mobile: true, out: 'icons/shot2-phone-journey.jpg' },
-    { path: '/?screen=reading', w: 412, h: 915, scale: 2, mobile: true, out: 'icons/shot2-phone-games.jpg' },
-    { path: '/', w: 1280, h: 800, scale: 1, mobile: false, out: 'icons/shot2-wide.jpg' },
+    { path: '/', w: 412, h: 915, scale: 2, mobile: true, out: 'icons/shot3-phone-home.jpg' },
+    { path: '/?screen=map', w: 412, h: 915, scale: 2, mobile: true, out: 'icons/shot3-phone-journey.jpg' },
+    { path: '/?screen=reading', w: 412, h: 915, scale: 2, mobile: true, out: 'icons/shot3-phone-games.jpg' },
+    { path: '/', w: 1280, h: 800, scale: 1, mobile: false, out: 'icons/shot3-wide.jpg' },
   ];
   for (const job of jobs) {
     const ctx = await browser.newContext({

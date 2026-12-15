@@ -151,6 +151,7 @@ test.describe('iOS Safari', () => {
   });
 
   test('tiles and tabs are big enough to tap', async ({ page }) => {
+    test.setTimeout(120000); // 25 places, a tap and a settle each
     await boot(page);
     const MIN = 44; // Apple's minimum, in points
     /* Controls allowed under 44 points. None. */
@@ -185,6 +186,7 @@ test.describe('iOS Safari', () => {
   });
 
   test('every screen fits without sideways scrolling', async ({ page }) => {
+    test.setTimeout(120000); // 25 places, a tap and a settle each
     await boot(page);
     await eachPlace(page, async (screen) => {
       const fit = await page.evaluate(() => {

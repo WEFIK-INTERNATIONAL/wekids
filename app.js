@@ -8348,13 +8348,13 @@ function startBubbles(run) {
     const ok = Math.random() < 0.45;
     const label = ok ? r.yes() : r.no();
     const size = 70 + rnd(24);
-    const b = mk('button', 'bubble');
+    const b = mk('button', 'pop-bubble');
     b.append(mk('span', '', null));
     b.firstChild.textContent = label;
     b.ok = ok;
     b.setAttribute('aria-label', label);
     b.style.cssText = `--size:${size}px;--rise:${(rise + Math.random()).toFixed(2)}s;--travel:${field.clientHeight + size + 20}px;left:${3 + rnd(80)}%;--hue:${rnd(360)}`;
-    if (/^[\d+]+$/.test(label) || label.length > 2) b.classList.add('bubble--text');
+    if (/^[\d+]+$/.test(label) || label.length > 2) b.classList.add('pop-bubble--text');
     b.addEventListener('animationend', (e) => { if (e.target === b && !b.popped) b.remove(); });
     field.append(b);
     later(run, spawn, every * (0.75 + Math.random() * 0.5));
@@ -8383,13 +8383,13 @@ function startBubbles(run) {
     later(run, () => complete(run, { q: goal, r: Math.max(0, goal - bad), stars: 3, pts: 4, title: 'Pop-tastic!' }), 700);
   };
   field.addEventListener('pointerdown', (e) => {
-    const b = e.target.closest('.bubble');
+    const b = e.target.closest('.pop-bubble');
     if (!b) return;
     e.preventDefault();
     hit(b);
   });
   field.addEventListener('click', (e) => {
-    const b = e.target.closest('.bubble');
+    const b = e.target.closest('.pop-bubble');
     if (b && !e.detail) hit(b);
   });
   speak(r.ask, { then: () => { if (state.act === run) spawn(); } });
@@ -8756,11 +8756,11 @@ const STAR_POINTS = range(0, 9).map((i) => {
 const DOT_PICTURES = [
   ['house', '🏠', [[22, 88], [22, 48], [50, 16], [78, 48], [78, 88]], '#E24A3F'],
   ['kite', '🪁', [[50, 8], [84, 40], [50, 92], [16, 40]], '#2E6BD4'],
-  ['boat', '⛵', [[50, 10], [82, 56], [92, 62], [76, 86], [24, 86], [8, 62], [48, 62]], '#12A0A0'],
+  ['boat', '⛵', [[50, 10], [82, 56], [94, 64], [76, 86], [24, 86], [8, 62], [48, 62]], '#12A0A0'],
   ['star', '⭐', STAR_POINTS, '#F2A122'],
   ['heart', '❤️', [[50, 88], [18, 58], [12, 36], [24, 18], [42, 20], [50, 34], [58, 20], [76, 18], [88, 36], [82, 58]], '#E2588F'],
   ['rocket', '🚀', [[50, 6], [66, 28], [66, 68], [82, 86], [60, 80], [50, 94], [40, 80], [18, 86], [34, 68], [34, 28]], '#8B4FCF'],
-  ['fish', '🐟', [[10, 50], [26, 32], [50, 24], [72, 32], [84, 46], [96, 28], [96, 72], [84, 54], [72, 68], [50, 76], [26, 68]], '#F27A22'],
+  ['fish', '🐟', [[10, 50], [26, 32], [50, 24], [72, 32], [82, 43], [96, 28], [96, 72], [82, 57], [72, 68], [50, 76], [26, 68]], '#F27A22'],
   ['tree', '🌲', [[50, 6], [78, 44], [62, 44], [86, 74], [58, 74], [58, 94], [42, 94], [42, 74], [14, 74], [38, 44], [22, 44]], '#34A05B'],
 ];
 
@@ -8798,8 +8798,9 @@ function startDots(run) {
     const drawn = [];
     const buttons = pts.map(([x, y], i) => {
       const b = mk('button', 'dot-pt', labels[i]);
-      b.style.left = `${x}%`;
-      b.style.top = `${y}%`;
+      /* Inset by half a dot, like the drawing, so an edge dot stays on the board. */
+      b.style.left = `calc(22px + ${x} * (100% - 44px) / 100)`;
+      b.style.top = `calc(22px + ${y} * (100% - 44px) / 100)`;
       b.setAttribute('aria-label', `Dot ${labels[i]}`);
       b.addEventListener('click', () => {
         if (b.classList.contains('is-joined') || board.classList.contains('is-done')) return;
@@ -9132,3 +9133,23 @@ const known = [...document.querySelectorAll('.home-card')].map((t) => t.dataset.
 history.replaceState({ nav: { screen: 'home' }, depth: 0 }, '');
 applyNav({ screen: 'home' });
 if (known.includes(wanted)) navigate({ screen: wanted });
+
+/* The preloader in index.html leaves once the first screen is drawn:
+   two frames later, so it fades over a finished board, never a blank
+   one. On the first opening of a visit it waits until the mark has
+   landed (0.65 s from the start), so a fast load never cuts it off
+   mid-bounce; a reload in the same visit fades at once. Its own CSS
+   takes it away after twelve seconds whatever happens. */
+(() => {
+  const boot = el('boot');
+  if (!boot) return;
+  let first = true;
+  try {
+    first = !sessionStorage.getItem('wekids-boot');
+    sessionStorage.setItem('wekids-boot', '1');
+  } catch { /* storage off: treat every opening as the first */ }
+  setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+    boot.classList.add('is-done');
+    setTimeout(() => boot.remove(), 700);
+  })), first ? Math.max(0, 650 - performance.now()) : 0);
+})();

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { isGoodMedia } from '../../src/services/media-guard';
 
 const res = (ok: boolean, type: string) => ({ ok, headers: { get: () => type } });
-const u = (p: string) => new URL(p, 'https://wekids.wefik.world/');
+const u = (p: string) => new URL(p, 'https://wekids.wefik.in/');
 
 describe('isGoodMedia', () => {
   it('keeps real recordings and photos', () => {

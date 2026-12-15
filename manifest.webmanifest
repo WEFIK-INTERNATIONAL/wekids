@@ -114,28 +114,28 @@
   ],
   "screenshots": [
     {
-      "src": "icons/shot2-phone-home.jpg",
+      "src": "icons/shot3-phone-home.jpg",
       "sizes": "824x1830",
       "type": "image/jpeg",
       "form_factor": "narrow",
       "label": "Pip, today's adventure, and every subject one tap away"
     },
     {
-      "src": "icons/shot2-phone-journey.jpg",
+      "src": "icons/shot3-phone-journey.jpg",
       "sizes": "824x1830",
       "type": "image/jpeg",
       "form_factor": "narrow",
       "label": "The Journey: worlds of levels that never run out"
     },
     {
-      "src": "icons/shot2-phone-games.jpg",
+      "src": "icons/shot3-phone-games.jpg",
       "sizes": "824x1830",
       "type": "image/jpeg",
       "form_factor": "narrow",
       "label": "Games for reading, maths, science and more, at three ages"
     },
     {
-      "src": "icons/shot2-wide.jpg",
+      "src": "icons/shot3-wide.jpg",
       "sizes": "1280x800",
       "type": "image/jpeg",
       "form_factor": "wide",

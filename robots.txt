@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://wekids.wefik.world/sitemap.xml
+Sitemap: https://wekids.wefik.in/sitemap.xml

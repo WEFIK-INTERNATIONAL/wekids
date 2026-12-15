@@ -1,6 +1,6 @@
 {
   "packageId": "com.wefik.wekids",
-  "host": "wekids.wefik.world",
+  "host": "wekids.wefik.in",
   "name": "WeKids",
   "launcherName": "WeKids",
   "display": "standalone",
@@ -13,44 +13,44 @@
   "backgroundColor": "#F4F7FA",
   "enableNotifications": false,
   "startUrl": "/",
-  "iconUrl": "https://wekids.wefik.world/icons/wekids-512.png",
-  "maskableIconUrl": "https://wekids.wefik.world/icons/wekids-maskable-512.png",
-  "monochromeIconUrl": "https://wekids.wefik.world/icons/wekids-monochrome-512.png",
+  "iconUrl": "https://wekids.wefik.in/icons/wekids-512.png",
+  "maskableIconUrl": "https://wekids.wefik.in/icons/wekids-maskable-512.png",
+  "monochromeIconUrl": "https://wekids.wefik.in/icons/wekids-monochrome-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "./wekids-upload.keystore",
     "alias": "wekids"
   },
-  "appVersionName": "2.1.0",
-  "appVersionCode": 2,
+  "appVersionName": "2.2.0",
+  "appVersionCode": 3,
   "shortcuts": [
     {
       "name": "Today’s adventure",
       "shortName": "Adventure",
-      "url": "https://wekids.wefik.world/?screen=today",
-      "chosenIconUrl": "https://wekids.wefik.world/icons/wekids-96.png"
+      "url": "https://wekids.wefik.in/?screen=today",
+      "chosenIconUrl": "https://wekids.wefik.in/icons/wekids-96.png"
     },
     {
       "name": "Journey",
       "shortName": "Journey",
-      "url": "https://wekids.wefik.world/?screen=map",
-      "chosenIconUrl": "https://wekids.wefik.world/icons/wekids-96.png"
+      "url": "https://wekids.wefik.in/?screen=map",
+      "chosenIconUrl": "https://wekids.wefik.in/icons/wekids-96.png"
     },
     {
       "name": "Letters",
       "shortName": "Letters",
-      "url": "https://wekids.wefik.world/?screen=letters",
-      "chosenIconUrl": "https://wekids.wefik.world/icons/wekids-96.png"
+      "url": "https://wekids.wefik.in/?screen=letters",
+      "chosenIconUrl": "https://wekids.wefik.in/icons/wekids-96.png"
     },
     {
       "name": "বাংলা",
       "shortName": "বাংলা",
-      "url": "https://wekids.wefik.world/?screen=letters&lang=bn",
-      "chosenIconUrl": "https://wekids.wefik.world/icons/wekids-96.png"
+      "url": "https://wekids.wefik.in/?screen=letters&lang=bn",
+      "chosenIconUrl": "https://wekids.wefik.in/icons/wekids-96.png"
     }
   ],
   "generatorApp": "bubblewrap-core",
-  "webManifestUrl": "https://wekids.wefik.world/manifest.webmanifest",
+  "webManifestUrl": "https://wekids.wefik.in/manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {},
   "alphaDependencies": {
@@ -59,7 +59,7 @@
   "enableSiteSettingsShortcut": false,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
-  "fullScopeUrl": "https://wekids.wefik.world/",
+  "fullScopeUrl": "https://wekids.wefik.in/",
   "minSdkVersion": 24,
   "orientation": "default",
   "fingerprints": [
@@ -77,5 +77,5 @@
     "standalone",
     "minimal-ui"
   ],
-  "appVersion": "2.1.0"
+  "appVersion": "2.2.0"
 }

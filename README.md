@@ -10,7 +10,7 @@ WeKids is a calm, tap-to-hear learning board — real photographs, real voices, 
 accounts — built for a child with a grown-up nearby. It installs as an app on phones, tablets
 and computers, works without a signal, and ships to Android as a Trusted Web Activity.
 
-WeKids is a WEFIK product. Live at **https://wekids.wefik.world**.
+WeKids is a WEFIK product. Live at **https://wekids.wefik.in**.
 
 ## What makes it different
 
@@ -44,7 +44,7 @@ daily limit, and when it is up Pip finishes the game in hand and goes to sleep.
 | **Move to a new device** | ⚙ saves everything — every child, drawing and setting — as one small file, and opens it on the new device. |
 
 A page for grown-ups and schools, ready to share or advertise, is at
-[`welcome.html`](https://wekids.wefik.world/welcome.html).
+[`welcome.html`](https://wekids.wefik.in/welcome.html).
 
 Every game gets a little harder after a set that was nearly all right first time, and a little
 easier after one that wasn't. Pip watches every answer — a jump for a right one, an "oops" face
@@ -178,7 +178,7 @@ If content changes on purpose, refresh the snapshot with
   left open for hours checks for a new release when it comes back into view, at most once an hour.
 - **Install** — Chrome, Edge and Android offer it themselves; Grown-ups → Add to home screen
   triggers the same prompt. On iPhone and iPad it is Share → Add to Home Screen.
-  [`get.html`](https://wekids.wefik.world/get.html) lists every way — the Android app, installing
+  [`get.html`](https://wekids.wefik.in/get.html) lists every way — the Android app, installing
   from the browser, iPhone and iPad, the browser, TVs — and marks the one for the visitor's device.
 
 ## Android app
@@ -197,8 +197,8 @@ npm run android:apk      # the signed release APK for the download page
 
 Every push to `main` deploys: Vercel's Git integration builds the site with `vercel.json`
 (`npm --prefix app ci`, `npm --prefix app run build`, serving `dist/` with the same headers as
-`_headers`). The custom domain needs, once: `wekids.wefik.world` added under the Vercel project's
-Domains, and the CNAME record Vercel shows for `wekids` added where `wefik.world`'s DNS is kept.
+`_headers`). The live address is **https://wekids.wefik.in**, the custom domain on that Vercel
+project.
 
 Cloudflare Workers static assets is set up as well (`wrangler.jsonc`), for a move there; Wrangler
 runs the build itself before uploading.
@@ -209,15 +209,16 @@ WRANGLER_LOG=debug npx wrangler deploy --dry-run 2>&1 | grep -i "ignoring asset"
 npx wrangler deploy
 ```
 
-- The `wefik.world` zone must be on the Cloudflare account; the custom-domain route creates the
+- The `wefik.in` zone must be on the Cloudflare account; the custom-domain route creates the
   DNS record and certificate.
 - `_headers` sets the Content-Security-Policy (the page loads nothing from any other origin), HSTS,
   `nosniff`, a no-referrer policy, a camera/location-free Permissions-Policy, and the caching rules:
   hashed assets, photos, sounds and icons for a year; the page, `sw.js` and the manifest never
   pinned.
 - The domain is written in `index.html` (canonical and `og:` tags), `robots.txt`, `sitemap.xml`,
-  `privacy.html`, `wrangler.jsonc` and `android/twa-manifest.json`. Moving it means changing all of
-  them and redrawing `og.png` (`brand/og.html` has the address on it).
+  `privacy.html`, `welcome.html`, `get.html`, `wrangler.jsonc`, `android/twa-manifest.json` and
+  `android/app/build.gradle`. Moving it means changing all of them, redrawing `og.png`
+  (`brand/og.html` has the address on it), and a new signed Android APK (the address is built in).
 
 Any other static host works too, as long as it serves `dist/` with real 404s for missing files,
 applies the headers in `_headers`, and serves `/.well-known/assetlinks.json` as `application/json`.

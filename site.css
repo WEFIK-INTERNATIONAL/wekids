@@ -61,6 +61,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 4px 0; margin-left: 0; }
 
 /* get.html */
 .is-hidden { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .page-head { padding: 48px 0 8px; }
 .page-head h1 { margin: 0 0 10px; font-size: clamp(34px, 5.5vw, 56px); line-height: 1.05; letter-spacing: -0.02em; }
 .page-head .lede { max-width: 760px; }

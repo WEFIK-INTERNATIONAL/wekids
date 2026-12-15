@@ -1,6 +1,6 @@
 # WeKids for Android
 
-A Trusted Web Activity (TWA): the Android app is https://wekids.wefik.world, opened full screen by
+A Trusted Web Activity (TWA): the Android app is https://wekids.wefik.in, opened full screen by
 Chrome (or another TWA-capable browser), with the WeKids launcher icon, splash screen, app
 shortcuts and themed icon. Nothing about the app lives only in Android — update the website and the
 app updates with it.
@@ -8,7 +8,7 @@ app updates with it.
 | | |
 |---|---|
 | Package | `com.wefik.wekids` |
-| Version | 2.1.0 (version code 2) |
+| Version | 2.2.0 (version code 3) |
 | Min / target SDK | 24 / 36 |
 | Generated with | Bubblewrap 1.28 (`twa-manifest.json` is its config) |
 | Library | `com.google.androidbrowserhelper:androidbrowserhelper:2.8.0` |
@@ -58,7 +58,7 @@ own app signing key, and the upload key can be reset if it is ever lost.
 ## Digital Asset Links
 
 Android opens the site full screen only if the site vouches for the app. That is
-`/.well-known/assetlinks.json` on wekids.wefik.world, listing the SHA-256 fingerprint of every key
+`/.well-known/assetlinks.json` on wekids.wefik.in, listing the SHA-256 fingerprint of every key
 that signs a copy users install. Until it does, the app opens with a browser address bar.
 
 1. Get the fingerprints:
@@ -75,14 +75,14 @@ that signs a copy users install. Until it does, the app opens with a browser add
 3. From the repository root: `npm run android:assetlinks` — writes `.well-known/assetlinks.json`.
 4. Deploy the website, then check:
    ```bash
-   curl -s https://wekids.wefik.world/.well-known/assetlinks.json
+   curl -s https://wekids.wefik.in/.well-known/assetlinks.json
    ```
    and Google's checker:
-   `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://wekids.wefik.world&relation=delegate_permission/common.handle_all_urls`
+   `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://wekids.wefik.in&relation=delegate_permission/common.handle_all_urls`
 
 ## Download from the website (APK)
 
-Besides Google Play, the app is a direct download on https://wekids.wefik.world/get.html, from a
+Besides Google Play, the app is a direct download on https://wekids.wefik.in/get.html, from a
 GitHub release. People who install it this way get the same app; the games update with the
 website, so a new APK is only needed when this Android project changes (version, icons,
 shortcuts).
@@ -96,8 +96,8 @@ shortcuts).
    (`npm run android:assetlinks`), or the app opens with an address bar.
 4. Publish it:
    ```bash
-   gh release create android-v2.1.0 android/dist/wekids.apk android/dist/wekids.apk.sha256 \
-     --title "WeKids for Android 2.1.0" --notes "Download page: https://wekids.wefik.world/get.html"
+   gh release create android-v2.2.0 android/dist/wekids.apk android/dist/wekids.apk.sha256 \
+     --title "WeKids for Android 2.2.0" --notes "Download page: https://wekids.wefik.in/get.html"
    ```
 5. In `get.html`, point the download link at the new tag and update the version, size and
    SHA-256. Push; the site deploys from `main`.
@@ -116,7 +116,7 @@ A debug build is signed with your machine's debug key, so for a full-screen test
 fingerprint too (`keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey
 -storepass android`) — and remove it again before release. Or, without touching the live file:
 Chrome on the device → `chrome://flags` → *Enable command line on non-rooted devices*, then
-`adb shell "echo '_ --disable-digital-asset-link-verification-for-url=\"https://wekids.wefik.world\"' > /data/local/tmp/chrome-command-line"`
+`adb shell "echo '_ --disable-digital-asset-link-verification-for-url=\"https://wekids.wefik.in\"' > /data/local/tmp/chrome-command-line"`
 and restart Chrome.
 
 Check that: the splash screen shows the WeKids symbol on `#F4F7FA`; the app opens with no address
@@ -128,10 +128,10 @@ the icon shows Play, Letters and বাংলা; the icon follows the wallpaper
 
 - Category: Education. Target audience: ages 5 and under / 6–8 → the app is in the **Families**
   programme, so the Families policy applies (it already has no ads, no accounts, no data collection).
-- Privacy policy URL: https://wekids.wefik.world/privacy.html
+- Privacy policy URL: https://wekids.wefik.in/privacy.html
 - Data safety: no data collected, no data shared.
-- Store listing icon: `store_icon.png` (512 × 512). Screenshots: `../icons/shot2-phone-*.jpg` (phone)
-  and `../icons/shot2-wide.jpg` (tablet), drawn by `npm run brand -- shots`.
+- Store listing icon: `store_icon.png` (512 × 512). Screenshots: `../icons/shot3-phone-*.jpg` (phone)
+  and `../icons/shot3-wide.jpg` (tablet), drawn by `npm run brand -- shots`.
 
 ## Updating the project
 

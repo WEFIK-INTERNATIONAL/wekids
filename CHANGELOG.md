@@ -2,6 +2,41 @@
 
 All notable changes to WeKids. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.2.0 — 2026-12-15
+
+**wekids.wefik.in, and a smoother start.** WeKids lives at https://wekids.wefik.in; it opens with
+its own animated preloader, and every screen eases in.
+
+### Added
+- **A preloader** drawn from the page itself, so it shows at the first paint: the W tile drops in,
+  the star pops into place, the name slides in, and three dots appear only if loading takes over a
+  second. It picks up exactly where an installed app's launch screen leaves off, never takes a tap,
+  and fades over the finished home screen. The first opening of a visit lets the mark land
+  (0.65 s); a reload fades at once; it is gone after twelve seconds whatever happens.
+- **Motion**: each screen's content rises in as it opens; the Journey, eggs, friends, jigsaw, dot
+  to dot and backup controls answer a press; with a mouse, cards lift under the pointer. Reduced
+  motion turns it all off.
+- `icons/wekids-wordmark.svg`, the name on its own, for the preloader.
+
+### Changed
+- The address is now **https://wekids.wefik.in** everywhere: canonical and sharing tags, sitemap,
+  robots, the welcome, download and privacy pages, and the Android app.
+- **Android app 2.2.0** (version code 3) opens wekids.wefik.in. Same signing key, so it updates
+  2.1.0 in place.
+- The sharing card says what WeKids is now: a learning garden for ages 3–9, at the new address.
+- The Journey button's gradient is a little deeper, so its small label reads at 4.5:1.
+
+### Fixed
+- **Pip's greeting** on the home screen (and in the garden, stickers, map, friends and today's
+  adventure) had become a scatter of words over the week's suns since 2.0: the bubbles game's
+  bubbles shared its class name, `.bubble`. They are `.pop-bubble` now.
+- On tablets held upright and phones on their side, the home header gave the greeting 75–150 px;
+  the adventure and Journey buttons now have a row of their own until 980 px.
+- Dot to dot: a dot at the edge of the board no longer pokes past it, and the fish's tail and the
+  boat's sail no longer have two dots on top of each other.
+- The grown-ups panel's link to the download page is a full-size button.
+- New store screenshots (`icons/shot3-*`): the 2.0 ones showed the broken greeting.
+
 ## 2.1.0 — 2026-12-15
 
 **Every way to get it.** WeKids can now be downloaded as an Android app straight from its own
