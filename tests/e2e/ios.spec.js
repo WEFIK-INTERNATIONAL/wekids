@@ -59,7 +59,7 @@ function recordSound() {
 const SCREENS = ['letters', 'numbers', 'pictures', 'colors', 'shapes', 'body',
   'actions', 'feelings', 'opposites', 'where', 'play',
   'maths', 'reading', 'science', 'puzzles', 'stories', 'create', 'music', 'calm',
-  'garden', 'stickers', 'explore'];
+  'garden', 'stickers', 'explore', 'friends'];
 
 /* Back up to the home menu, then open a module from its card. */
 async function openScreen(page, screen) {

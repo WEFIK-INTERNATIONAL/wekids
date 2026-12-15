@@ -4823,6 +4823,7 @@ function journeyDefault() {
     days: [], secs: {}, extra: {}, acts: {}, pts: {}, stickers: {},
     stories: [], quests: 0, ideas: 0, drawings: 0, songs: 0, calm: 0, wiggles: 0,
     perfect: 0, advDone: 0, adv: null,
+    map: { at: 0, stars: {} }, egg: 0, friends: {}, best: {}, traced: 0,
   };
 }
 
@@ -6050,8 +6051,8 @@ function checkStickers({ quiet = false } = {}) {
 function runToasts() {
   if (toastBusy || !toastQueue.length) return;
   toastBusy = true;
-  const [e, name] = toastQueue.shift();
-  const t = mk('button', 'toast', `<span class="toast-emo" aria-hidden="true">${e}</span><span class="toast-text"><small>New sticker!</small><b>${name}</b></span>`);
+  const [e, name, label = 'New sticker!'] = toastQueue.shift();
+  const t = mk('button', 'toast', `<span class="toast-emo" aria-hidden="true">${e}</span><span class="toast-text"><small>${label}</small><b>${name}</b></span>`);
   t.setAttribute('aria-live', 'polite');
   document.body.appendChild(t);
   sfx.sticker();
@@ -6068,6 +6069,7 @@ function runToasts() {
    sticker. */
 function onStar() {
   touchDay();
+  feedEgg();
   checkStickers();
 }
 
@@ -6190,6 +6192,7 @@ function startActivity(def, stage) {
   ({
     quiz: startQuiz, order: startOrder, memory: startMemory, story: startStory, draw: startDraw,
     dice: startDice, whatif: startWhatIf, music: startMusic, breathe: startBreathe, feel: startFeel, wiggle: startWiggle,
+    bubbles: startBubbles, trace: startTrace, jigsaw: startJigsaw, color: startColoring, dots: startDots, speed: startSpeed, reveal: startReveal,
   })[def.type](run);
 }
 
@@ -6217,27 +6220,31 @@ function complete(run, o = {}) {
     const st = adv.steps[state.advStep];
     if (st && st.kind === 'act' && st.id === def.id) adv.done[state.advStep] = true;
   }
+  const onMap = state.mapLevel != null && !o.keep && levelDef(state.mapLevel).id === def.id;
+  const level = onMap ? { n: state.mapLevel, stars: finishLevel(state.mapLevel, o) } : null;
   saveJourney();
   checkStickers();
   if (!o.keep) {
     run.ended = true;
-    showEnd(run, { ...o, levelUp: s.lv > before });
+    showEnd(run, { ...o, levelUp: s.lv > before, level });
   }
   if (restDue) setTimeout(() => checkLimits(), 2500);
 }
 
 function showEnd(run, o) {
   const step = state.advStep != null ? adventure().steps[state.advStep] : null;
-  const fromAdv = !!(step && step.id === run.def.id);
-  const title = o.title || pick(['You did it!', 'Brilliant!', 'Amazing!', 'Super work!']);
+  const fromMap = !!o.level;
+  const fromAdv = fromMap || !!(step && step.id === run.def.id);
+  const title = fromMap ? `Level ${o.level.n + 1} done!` : o.title || pick(['You did it!', 'Brilliant!', 'Amazing!', 'Super work!']);
   const line = o.line || mindsetLine(o.q, o.r);
   const card = mk('div', 'end-card');
   const pip = makePip('cheer');
   card.append(pip, mk('h2', 'end-title', title), mk('p', 'end-line', line));
   if (run.stars) card.append(mk('p', 'end-stars', `+${run.stars} <span aria-hidden="true">★</span><span class="sr-only">stars</span>`));
+  if (fromMap) card.append(mk('p', 'end-level', `<span aria-hidden="true">${'★'.repeat(o.level.stars)}${'☆'.repeat(3 - o.level.stars)}</span><span class="sr-only">${o.level.stars} of 3 stars</span>`));
   if (o.levelUp) card.append(mk('p', 'end-chip', '⬆️ Next time it gets a little trickier!'));
   const again = mk('button', fromAdv ? 'soft-btn' : 'big-btn', run.def.type === 'story' ? 'Watch again' : 'Play again');
-  const back = mk('button', fromAdv ? 'big-btn' : 'soft-btn', fromAdv ? 'Back to my adventure ➜' : 'Choose another');
+  const back = mk('button', fromAdv ? 'big-btn' : 'soft-btn', fromMap ? 'Back to the map ➜' : fromAdv ? 'Back to my adventure ➜' : 'Choose another');
   again.addEventListener('click', () => { sfx.pop(); startActivity(run.def, run.stage); });
   back.addEventListener('click', () => { sfx.pop(); goBack(); });
   card.append(...(fromAdv ? [back, again] : [again, back]));
@@ -7218,6 +7225,7 @@ function renderHome() {
   el('advSteps').replaceChildren(...adv.done.map((x) => mk('span', 'adv-pip' + (x ? ' is-done' : ''))));
   el('advLabel').textContent = done === adv.done.length ? 'Adventure done!' : done ? 'Carry on the adventure' : 'Today’s adventure';
   el('screen-home').classList.toggle('home--older', ageIdx() > 0);
+  renderHomeExtras();
 }
 
 el('heroPip').addEventListener('click', () => {
@@ -7239,7 +7247,7 @@ el('advBtn').addEventListener('click', () => {
    child off the screen with a grown-up. Then it ends, and says so. */
 
 function planAdventure(t) {
-  const games = ACTIVITIES.filter((a) => fits(a) && ['quiz', 'order', 'memory'].includes(a.type));
+  const games = ACTIVITIES.filter((a) => fits(a) && PLAYABLE.has(a.type));
   const unplayed = games.filter((a) => !J.acts[a.id]);
   const weak = games.filter((a) => accuracy(a.id) !== null && accuracy(a.id) < 0.75)
     .sort((a, b) => accuracy(a.id) - accuracy(b.id));
@@ -7417,7 +7425,16 @@ function renderGarden() {
     });
     beds.append(b);
   });
-  sec.replaceChildren(head, beds);
+  const friends = FRIENDS.filter((f) => J.friends[f[0]]);
+  const yard = mk('div', 'garden-friends');
+  yard.setAttribute('aria-label', friends.length ? `Your friends: ${friends.map((f) => f[2]).join(', ')}` : 'No friends yet');
+  yard.replaceChildren(...(friends.length ? friends.slice(-10).map((f, i) => {
+    const s = mk('span', 'garden-friend', f[1]);
+    s.style.animationDelay = `${(i * 0.45).toFixed(2)}s`;
+    s.setAttribute('aria-hidden', 'true');
+    return s;
+  }) : [mk('p', 'screen-hint', 'Animal friends you find will come and play here.')]));
+  sec.replaceChildren(head, beds, yard);
 }
 
 /* ---------- The sticker book -------------------------------------- */
@@ -7935,6 +7952,1130 @@ function showWho() {
   whoWrap.classList.remove('is-hidden');
 }
 
+/* =============================================================
+   Endless play
+   -------------------------------------------------------------
+   The Journey — worlds of levels that never run out — eggs that hatch
+   animal friends, and seven more kinds of game: bubbles, tracing,
+   jigsaws, colouring, dot to dot, a sprint and a mystery photo. The
+   aim is that no two sessions are the same: every level, bubble,
+   photo and question is drawn fresh, at the child's level. What it
+   does not do is borrow from slot machines — see "Endless, not
+   addictive" in the design notes.
+   ============================================================= */
+
+/* A small seeded random, so level 12 is the same game every time it
+   is opened, and different from level 13. */
+/* A journey saved by an older release, or damaged, still has a place
+   on the map and a shelf for its stars. */
+J.map = { at: Math.max(0, Math.floor(Number(J.map && J.map.at) || 0)), stars: (J.map && typeof J.map.stars === 'object' && J.map.stars) || {} };
+
+function seeded(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => {
+    s ^= s << 13; s >>>= 0;
+    s ^= s >>> 17;
+    s ^= s << 5; s >>>= 0;
+    return s / 4294967296;
+  };
+}
+
+/* ---------- More sounds ---------------------------------------- */
+
+sfx.bubble = () => { buzz(6); glide(520, 1100, 0.09, 'sine', 0.09); tone(1350, 0.05, 'triangle', 0.035, 0.06); };
+sfx.snap = () => { buzz(5); tone(880, 0.05, 'triangle', 0.08); tone(1320, 0.04, 'sine', 0.04, 0.04); };
+sfx.hatch = () => { buzz([30, 60, 30, 60, 80]); [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, 0.3, 'triangle', 0.1, i * 0.09)); };
+sfx.tick = () => tone(1200, 0.03, 'square', 0.025);
+
+/* ---------- Friends ---------------------------------------------
+   Every friend is a real animal with one true, surprising fact — the
+   fact is the prize as much as the picture. Eight come from finishing
+   a world of the Journey; the rest hatch from eggs. */
+
+const FRIENDS = [
+  ['bunny', '🐰', 'Bunny', 'A rabbit’s teeth never stop growing!', 'meadow'],
+  ['octopus', '🐙', 'Octopus', 'An octopus has three hearts and blue blood.', 'ocean'],
+  ['parrot', '🦜', 'Parrot', 'Some parrots can learn more than a hundred words.', 'jungle'],
+  ['penguin', '🐧', 'Penguin', 'Penguins can’t fly, but they are brilliant swimmers.', 'snow'],
+  ['camel', '🐪', 'Camel', 'A camel’s hump stores fat, not water.', 'desert'],
+  ['owl', '🦉', 'Owl', 'An owl can turn its head almost all the way round.', 'space'],
+  ['trex', '🦖', 'T. rex', 'A T. rex had teeth as long as bananas!', 'dino'],
+  ['narwhal', '🦄', 'Unicorn', 'Unicorns are pretend — but the narwhal, a real whale with a long tooth, is called the unicorn of the sea!', 'castle'],
+  ['turtle', '🐢', 'Turtle', 'Some turtles live for more than a hundred years.'],
+  ['giraffe', '🦒', 'Giraffe', 'A giraffe’s tongue is as long as your arm.'],
+  ['elephant', '🐘', 'Elephant', 'Elephants can feel sounds through their feet.'],
+  ['butterfly', '🦋', 'Butterfly', 'Butterflies taste with their feet!'],
+  ['bee', '🐝', 'Bee', 'Bees dance to tell their friends where the flowers are.'],
+  ['shark', '🦈', 'Shark', 'Sharks were swimming in the sea before the dinosaurs.'],
+  ['hedgehog', '🦔', 'Hedgehog', 'A hedgehog has about five thousand spines.'],
+  ['whale', '🐳', 'Whale', 'A blue whale’s heart is as big as a small car.'],
+  ['flamingo', '🦩', 'Flamingo', 'Flamingos are pink because of the food they eat.'],
+  ['kangaroo', '🦘', 'Kangaroo', 'A baby kangaroo is called a joey.'],
+  ['panda', '🐼', 'Panda', 'Pandas spend about twelve hours a day eating bamboo.'],
+  ['otter', '🦦', 'Otter', 'Sea otters hold hands when they sleep so they don’t drift apart.'],
+  ['dolphin', '🐬', 'Dolphin', 'Dolphins sleep with one eye open.'],
+  ['sloth', '🦥', 'Sloth', 'A sloth comes down from its tree only about once a week.'],
+  ['crab', '🦀', 'Crab', 'Crabs walk sideways.'],
+  ['squirrel', '🐿️', 'Squirrel', 'Squirrels plant trees by forgetting where they buried their nuts.'],
+  ['peacock', '🦚', 'Peacock', 'Only the boy peafowl has the big fancy tail.'],
+  ['crocodile', '🐊', 'Crocodile', 'A crocodile can’t stick its tongue out.'],
+  ['zebra', '🦓', 'Zebra', 'No two zebras have the same stripes.'],
+  ['frog', '🐸', 'Frog', 'Some frogs can jump twenty times their own length.'],
+];
+const FRIEND = Object.fromEntries(FRIENDS.map((f) => [f[0], f]));
+const EGG_SIZE = 25;
+
+function giveFriend(id) {
+  if (!FRIEND[id] || J.friends[id]) return false;
+  J.friends[id] = dayKey();
+  saveJourney();
+  toastQueue.push([FRIEND[id][1], `${FRIEND[id][2]} joined you!`, 'New friend!']);
+  checkStickers();
+  runToasts();
+  return true;
+}
+
+/* A star fills the egg a little; a full one waits to be tapped. Fixed
+   size, no buying, no chance of nothing: every egg hatches a friend. */
+function feedEgg() {
+  if (J.egg >= EGG_SIZE) return;
+  J.egg += 1;
+  if (J.egg === EGG_SIZE) {
+    toastQueue.push(['🥚', 'Your egg is ready to hatch!', 'Look!']);
+    runToasts();
+  }
+}
+
+/* ---------- The Journey ------------------------------------------
+   Worlds of six levels each. Every level is a different game, turn
+   about from maths, reading, science and puzzles, and the sixth is a
+   big challenge that brings the world's own animal friend. After the
+   eighth world the worlds come round again — the path never ends. */
+
+const WORLDS = [
+  { id: 'meadow', name: 'Sunny Meadow', mark: '🌼', sky: ['#E3F8CF', '#A6DC84'], deco: ['🌼', '🦋', '🐞', '🌳'] },
+  { id: 'ocean', name: 'Bubble Bay', mark: '🐠', sky: ['#D3F0FF', '#6CBCEB'], deco: ['🐚', '🐠', '🫧', '🪸'] },
+  { id: 'jungle', name: 'Jumbo Jungle', mark: '🌴', sky: ['#DCF6D5', '#5DB466'], deco: ['🌴', '🦜', '🐒', '🌺'] },
+  { id: 'snow', name: 'Snowy Peaks', mark: '❄️', sky: ['#F4F9FF', '#BFD9F2'], deco: ['⛄', '🐧', '❄️', '🏔️'] },
+  { id: 'desert', name: 'Sandy Dunes', mark: '🐪', sky: ['#FFF5D8', '#F2C46B'], deco: ['🌵', '🐪', '☀️', '🦂'] },
+  { id: 'space', name: 'Star Station', mark: '🚀', sky: ['#4A4FA0', '#1D2156'], deco: ['🪐', '⭐', '🚀', '🌙'], dark: true },
+  { id: 'dino', name: 'Dino Valley', mark: '🦕', sky: ['#ECF7D6', '#A9CB6E'], deco: ['🦕', '🦖', '🌋', '🥚'] },
+  { id: 'castle', name: 'Cloud Castle', mark: '🏰', sky: ['#FAF2FF', '#CDB0F2'], deco: ['🏰', '🌈', '☁️', '✨'] },
+];
+const PER_WORLD = 6;
+const PLAYABLE = new Set(['quiz', 'order', 'memory', 'bubbles', 'trace', 'jigsaw', 'dots', 'reveal', 'speed']);
+const BIG_ONES = new Set(['bubbles', 'speed', 'jigsaw', 'memory']);
+const MAP_TOPICS = ['maths', 'reading', 'science', 'puzzles'];
+
+const worldAt = (w) => WORLDS[w % WORLDS.length];
+const worldName = (w) => {
+  const lap = Math.floor(w / WORLDS.length) + 1;
+  return worldAt(w).name + (lap > 1 ? ` ${lap}` : '');
+};
+const friendOfWorld = (w) => FRIENDS.find((f) => f[4] === worldAt(w).id)[0];
+
+function levelDef(n) {
+  const rand = seeded(n * 7919 + ageIdx() * 104729 + 17);
+  const big = n % PER_WORLD === PER_WORLD - 1;
+  const ok = (a) => fits(a) && PLAYABLE.has(a.type);
+  let pool = ACTIVITIES.filter((a) => ok(a) && (big ? BIG_ONES.has(a.type) : a.topic === MAP_TOPICS[n % 4]));
+  if (!pool.length) pool = ACTIVITIES.filter(ok);
+  return pool[Math.floor(rand() * pool.length)];
+}
+
+function levelStars(o) {
+  if (!o.q) return 3;
+  const acc = o.r / o.q;
+  return acc >= 0.9 ? 3 : acc >= 0.6 ? 2 : 1;
+}
+
+/* Called by complete(): stars for the level, the next one unlocked,
+   and at the end of a world, its friend. */
+function finishLevel(n, o) {
+  const s = levelStars(o);
+  J.map.stars[n] = Math.max(J.map.stars[n] || 0, s);
+  if (n === J.map.at) {
+    J.map.at += 1;
+    if (J.map.at % PER_WORLD === 0) {
+      const w = J.map.at / PER_WORLD - 1;
+      grow('heart', 3);
+      if (!giveFriend(friendOfWorld(w))) for (let i = 0; i < 5; i++) addStar();
+    }
+  }
+  return s;
+}
+
+let mapJumped = false;
+
+function renderMap() {
+  const sec = el('screen-map');
+  state.mapLevel = null;
+  const at = J.map.at;
+  const curW = Math.floor(at / PER_WORLD);
+  const head = mk('div', 'today-head');
+  head.append(makePip('happy'), mk('p', 'bubble', `Level ${at + 1}, in ${worldName(curW)}. Tap the stop that is glowing!`));
+  const box = mk('div', 'worlds');
+  for (let w = Math.max(0, curW - 2); w <= curW + 1; w++) {
+    const W = worldAt(w);
+    const done = Math.max(0, Math.min(PER_WORLD, at - w * PER_WORLD));
+    const world = mk('section', `world${W.dark ? ' is-dark' : ''}${w > curW ? ' is-locked' : ''}`);
+    world.style.setProperty('--sky1', W.sky[0]);
+    world.style.setProperty('--sky2', W.sky[1]);
+    const rand = seeded(w * 31 + 7);
+    world.append(...W.deco.map((d, i) => {
+      const s = mk('span', 'world-deco', d);
+      s.style[i % 2 ? 'right' : 'left'] = `${6 + rand() * 18}%`;
+      s.style.top = `${16 + i * 20 + rand() * 6}%`;
+      s.style.animationDelay = `${(i * 0.7).toFixed(1)}s`;
+      s.setAttribute('aria-hidden', 'true');
+      return s;
+    }));
+    const name = mk('h3', 'world-name');
+    name.innerHTML = `<span aria-hidden="true">${W.mark}</span> `;
+    name.append(document.createTextNode(worldName(w)));
+    name.append(mk('span', 'world-count', `${done}/${PER_WORLD}`));
+    const path = mk('ol', 'world-path');
+    for (let i = 0; i < PER_WORLD; i++) {
+      const n = w * PER_WORLD + i;
+      const def = levelDef(n);
+      const big = i === PER_WORLD - 1;
+      const li = mk('li', `level level--${['a', 'b', 'c', 'b'][i % 4]}`);
+      const b = mk('button', `level-node${n < at ? ' is-done' : n === at ? ' is-next' : ' is-locked'}${big ? ' is-big' : ''}`);
+      b.style.setProperty('--c', `var(${TOPICS[def.topic].c})`);
+      const friend = FRIEND[friendOfWorld(w)];
+      const got = J.map.stars[n] || 1;
+      b.innerHTML = `<span class="level-mark" aria-hidden="true">${n > at ? '🔒' : big ? friend[1] : def.mark}</span>`
+        + (n < at ? `<span class="level-stars" aria-hidden="true">${'★'.repeat(got)}${'☆'.repeat(3 - got)}</span>` : '');
+      b.setAttribute('aria-label', `Level ${n + 1}: ${n > at ? 'locked' : def.title}${n < at ? `, ${got} stars` : ''}`);
+      b.dataset.n = n;
+      li.append(b);
+      path.append(li);
+    }
+    world.append(name, path);
+    box.append(world);
+  }
+  sec.replaceChildren(head, box);
+  const next = sec.querySelector('.level-node.is-next');
+  if (next && !mapJumped) {
+    mapJumped = true;
+    setTimeout(() => next.scrollIntoView({ block: 'center', behavior: 'auto' }), 60);
+  }
+}
+
+el('screen-map').addEventListener('click', (e) => {
+  const b = e.target.closest('.level-node');
+  if (!b) return;
+  const n = Number(b.dataset.n);
+  if (n > J.map.at) {
+    wiggle(b);
+    sfx.wrong();
+    speak('Finish the glowing stop first!');
+    return;
+  }
+  sfx.pop();
+  const def = levelDef(n);
+  state.mapLevel = n;
+  mapJumped = false;
+  navigate({ screen: def.topic, sub: def.id });
+});
+
+/* ---------- Friends, and the egg ---------------------------------- */
+
+function eggRing(box) {
+  box.style.setProperty('--egg', `${Math.round((J.egg / EGG_SIZE) * 100)}%`);
+  box.classList.toggle('is-ready', J.egg >= EGG_SIZE);
+}
+
+function renderFriends() {
+  const sec = el('screen-friends');
+  const owned = FRIENDS.filter((f) => J.friends[f[0]]).length;
+  const head = mk('div', 'today-head');
+  const pip = makePip('happy');
+  const bubble = mk('p', 'bubble', `You have found ${owned} of ${FRIENDS.length} animal friends. Tap one to hear its secret!`);
+  head.append(pip, bubble);
+  const ready = J.egg >= EGG_SIZE;
+  const egg = mk('button', `egg-card${ready ? ' is-ready' : ''}`);
+  egg.setAttribute('aria-label', ready ? 'Hatch the egg' : `Egg: ${J.egg} of ${EGG_SIZE} stars`);
+  egg.innerHTML = `<span class="egg-big" aria-hidden="true">🥚</span><span class="egg-text"><b>${ready ? 'Ready! Tap to hatch' : 'Your egg'}</b><span>${ready ? 'Who is inside?' : `${EGG_SIZE - J.egg} more stars to hatch`}</span></span><span class="egg-bar"><i style="width:${(J.egg / EGG_SIZE) * 100}%"></i></span>`;
+  egg.addEventListener('click', () => {
+    if (egg.classList.contains('is-hatching')) return;
+    if (J.egg < EGG_SIZE) {
+      wiggle(egg);
+      sfx.pop();
+      speak(`Earn ${EGG_SIZE - J.egg} more stars, and your egg will hatch!`);
+      return;
+    }
+    hatch(egg, bubble, pip);
+  });
+  const book = mk('div', 'friend-book');
+  FRIENDS.forEach(([id, e, name, fact, world]) => {
+    const has = !!J.friends[id];
+    const card = mk('button', `friend${has ? ' is-got' : ''}`);
+    const how = world ? `Finish ${WORLDS.find((w) => w.id === world).name} on the Journey` : 'Hatches from an egg';
+    card.innerHTML = `<span class="friend-emo" aria-hidden="true">${e}</span><span class="friend-name">${has ? name : '?'}</span>`;
+    card.setAttribute('aria-label', has ? name : `Not found yet. ${how}.`);
+    card.addEventListener('click', () => {
+      if (!has) { sfx.pop(); bubble.textContent = `${how} to find this friend.`; speak(bubble.textContent); return; }
+      sfx.sticker();
+      bubble.textContent = `${name}: ${fact}`;
+      pipMood(pip, 'cheer', 900);
+      speak(`${name}! ${fact}`);
+    });
+    book.append(card);
+  });
+  sec.replaceChildren(head, egg, book);
+}
+
+function hatch(egg, bubble, pip) {
+  const left = FRIENDS.filter((f) => !f[4] && !J.friends[f[0]]);
+  J.egg = 0;
+  saveJourney();
+  egg.classList.add('is-hatching');
+  sfx.grow();
+  setTimeout(() => {
+    sfx.hatch();
+    party(egg);
+    pipMood(pip, 'cheer', 1200);
+    if (!left.length) {
+      for (let i = 0; i < 10; i++) addStar();
+      bubble.textContent = 'A golden egg! You have every egg friend, so here are ten bonus stars.';
+      speak(bubble.textContent);
+      setTimeout(renderFriends, 2600);
+      return;
+    }
+    const f = pick(left);
+    egg.querySelector('.egg-big').textContent = f[1];
+    egg.querySelector('.egg-text b').textContent = `It’s a ${f[2]}!`;
+    egg.querySelector('.egg-text span').textContent = f[3];
+    bubble.textContent = `${f[2]}: ${f[3]}`;
+    speak(`It's a ${f[2]}! ${f[3]}`);
+    giveFriend(f[0]);
+    setTimeout(() => { if (state.screen === 'friends') renderFriends(); }, 4500);
+  }, 1300);
+}
+
+/* ---------- Bubbles -------------------------------------------------
+   Bubbles float up; pop the ones the rule asks for. Nothing is lost if
+   one floats away — there is always another — and a wrong pop only
+   wobbles. The rules are drawn fresh every game from a long list. */
+
+const FLIERS = ['🐦', '🦋', '🐝', '🦅', '✈️', '🚁', '🦉', '🐞', '🦜'];
+const NONFLIERS = ['🐟', '🚗', '🐢', '🐘', '🐌', '🚂', '🐄', '🐍', '🦔'];
+const pickOther = (list, not) => pick(list.filter((x) => x !== not));
+const rule = (ask, yes, no) => ({ ask, yes, no });
+const LETTERS_POP = 'ABCDEFGHKLMNPRSTW'.split('');
+
+const POP_RULES = {
+  num: [
+    (d) => {
+      const even = Math.random() < 0.5;
+      const max = d <= 1 ? 10 : d <= 3 ? 30 : 99;
+      const of = (want) => { let x; do { x = 1 + rnd(max); } while ((x % 2 === 0) !== want); return String(x); };
+      return rule(`Pop the ${even ? 'even' : 'odd'} numbers!`, () => of(even), () => of(!even));
+    },
+    (d) => {
+      const t = 1 + rnd(d <= 1 ? 5 : 10);
+      return rule(`Pop every ${t}!`, () => String(t), () => String(pickOther(range(1, d <= 1 ? 6 : 12), t)));
+    },
+    (d) => {
+      const lim = d <= 1 ? 5 : d <= 3 ? 10 : 50;
+      return rule(`Pop the numbers bigger than ${lim}!`, () => String(lim + 1 + rnd(lim)), () => String(1 + rnd(lim)));
+    },
+    (d) => {
+      if (d < 3) return null;
+      const t = pick([2, 3, 4, 5, 10]);
+      return rule(`Pop the ${t} times table!`, () => String(t * (1 + rnd(10))),
+        () => { let x; do { x = 1 + rnd(t * 10); } while (x % t === 0); return String(x); });
+    },
+    (d) => {
+      if (d < 2) return null;
+      const s = 5 + rnd(d >= 3 ? 11 : 6);
+      return rule(`Pop the sums that make ${s}!`, () => { const a = rnd(s + 1); return `${a}+${s - a}`; },
+        () => { let a; let b; do { a = rnd(s + 2); b = rnd(s + 2); } while (a + b === s); return `${a}+${b}`; });
+    },
+  ],
+  abc: [
+    (d) => {
+      const L = pick(LETTERS_POP);
+      const both = d >= 2;
+      const show = (c) => (both && Math.random() < 0.5 ? c.toLowerCase() : c);
+      return rule(`Pop every ${L}${both ? ', big or small' : ''}!`, () => show(L), () => show(pickOther(LETTERS_POP, L)));
+    },
+    (d) => (d >= 1 ? rule('Pop the vowels: a, e, i, o, u!', () => pick('AEIOU'.split('')), () => pick('BCDFGHKLMNPRSTVWZ'.split(''))) : null),
+    () => {
+      const w = pick(FIRST_SOUNDS);
+      const k = soundKey(w.w);
+      return rule(`Pop the pictures that start with ${PHONICS[w.w[0].toUpperCase()]}!`,
+        () => pick(FIRST_SOUNDS.filter((x) => soundKey(x.w) === k)).e, () => pick(FIRST_SOUNDS.filter((x) => soundKey(x.w) !== k)).e);
+    },
+    (d) => {
+      if (d < 2) return null;
+      const fam = pick(RHYMES.filter((f) => f.length >= 3));
+      return rule(`Pop the words that rhyme with ${fam[0].w}!`, () => pick(fam).w, () => pick(pick(RHYMES.filter((f) => f !== fam))).w);
+    },
+    (d) => (d >= 3 ? rule('Pop the three-letter words!', () => pick(wordsOfLength(3, 3)).w, () => pick(wordsOfLength(4, 6)).w) : null),
+  ],
+  world: [
+    () => rule('Pop the animals!', () => pick([...GROUPS.animal, ...GROUPS.sea, ...GROUPS.bird]), () => pick([...GROUPS.vehicle, ...GROUPS.clothes, ...GROUPS.sport])),
+    () => rule('Pop the fruit!', () => pick(GROUPS.fruit), () => pick([...GROUPS.vehicle, ...GROUPS.animal, ...GROUPS.clothes])),
+    () => rule('Pop the things that fly!', () => pick(FLIERS), () => pick(NONFLIERS)),
+    () => rule('Pop the sea creatures!', () => pick(GROUPS.sea), () => pick([...GROUPS.animal, ...GROUPS.vehicle])),
+    () => rule('Pop the everyday foods!', () => pick(FOODS.filter((f) => f[2]))[0], () => pick(FOODS.filter((f) => !f[2]))[0]),
+    (d) => (d >= 1 ? rule('Pop the things that are alive!', () => pick(ALIVE.filter((f) => f[2]))[0], () => pick(ALIVE.filter((f) => !f[2]))[0]) : null),
+  ],
+};
+
+function startBubbles(run) {
+  const r = pick(POP_RULES[run.def.pop].map((f) => f(run.d)).filter(Boolean));
+  const goal = ageIdx() === 0 ? 6 : 10;
+  const ui = quizUi(run);
+  run.ui = ui;
+  run.total = goal;
+  const field = mk('div', 'pop-field');
+  field.setAttribute('role', 'group');
+  field.setAttribute('aria-label', 'Bubbles');
+  ui.ask.textContent = r.ask;
+  run.cur = { ask: r.ask };
+  run.stage.append(ui.top, ui.ask, ui.rep, field);
+  actDots(run, ui.dots);
+  let good = 0;
+  let bad = 0;
+  let live = true;
+  const rise = [8, 6.8, 5.6][ageIdx()];
+  const every = [1250, 1000, 820][ageIdx()];
+  const spawn = () => {
+    if (!live) return;
+    const ok = Math.random() < 0.45;
+    const label = ok ? r.yes() : r.no();
+    const size = 70 + rnd(24);
+    const b = mk('button', 'bubble');
+    b.append(mk('span', '', null));
+    b.firstChild.textContent = label;
+    b.ok = ok;
+    b.setAttribute('aria-label', label);
+    b.style.cssText = `--size:${size}px;--rise:${(rise + Math.random()).toFixed(2)}s;--travel:${field.clientHeight + size + 20}px;left:${3 + rnd(80)}%;--hue:${rnd(360)}`;
+    if (/^[\d+]+$/.test(label) || label.length > 2) b.classList.add('bubble--text');
+    b.addEventListener('animationend', (e) => { if (e.target === b && !b.popped) b.remove(); });
+    field.append(b);
+    later(run, spawn, every * (0.75 + Math.random() * 0.5));
+  };
+  const hit = (b) => {
+    if (!live || b.popped) return;
+    if (!b.ok) {
+      bad += 1;
+      run.wrong = bad;
+      wiggle(b);
+      sfx.wrong();
+      pipOops(run);
+      return;
+    }
+    b.popped = true;
+    b.classList.add('is-popped');
+    setTimeout(() => b.remove(), 400);
+    sfx.bubble();
+    pipRight(run, true);
+    good += 1;
+    run.round = good;
+    actDots(run, ui.dots);
+    if (good < goal) return;
+    live = false;
+    field.classList.add('is-done');
+    later(run, () => complete(run, { q: goal, r: Math.max(0, goal - bad), stars: 3, pts: 4, title: 'Pop-tastic!' }), 700);
+  };
+  field.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('.bubble');
+    if (!b) return;
+    e.preventDefault();
+    hit(b);
+  });
+  field.addEventListener('click', (e) => {
+    const b = e.target.closest('.bubble');
+    if (b && !e.detail) hit(b);
+  });
+  speak(r.ask, { then: () => { if (state.act === run) spawn(); } });
+}
+
+/* ---------- Tracing ---------------------------------------------------
+   A finger traces the letter, in whichever alphabet the board is in:
+   the letter is drawn faintly, the finger draws over it in colour, and
+   when enough of the letter is covered without wandering far outside
+   it, it fills in and says itself. Measured on pixels, so it works the
+   same for A, অ and ب. */
+
+const TRACE_FONTS = { latin: "'Andika', 'Baloo 2', sans-serif", bangla: "'Baloo Da 2', sans-serif", arabic: "'Baloo Bhaijaan 2', sans-serif" };
+
+function startTrace(run) {
+  const code = curLang();
+  const L = LANGS[code];
+  const nums = run.def.trace === 'num';
+  const pool = nums ? NUMBERS_BY_LANG[code].slice(0, ageIdx() === 0 ? 5 : 9) : LETTERS_BY_LANG[code];
+  const items = sample(pool, [3, 5, 5][ageIdx()]);
+  const family = TRACE_FONTS[L.script] || TRACE_FONTS.latin;
+  const ui = quizUi(run);
+  run.ui = ui;
+  run.total = items.length;
+  ui.ask.textContent = nums ? 'Trace the number with your finger.' : 'Trace the letter with your finger.';
+  run.cur = { ask: ui.ask.textContent };
+  const box = mk('div', 'trace-box');
+  const guide = mk('canvas', 'trace-guide');
+  const ink = mk('canvas', 'trace-ink');
+  ink.setAttribute('aria-label', 'Tracing paper');
+  box.append(guide, ink);
+  const row = mk('div', 'idea-row');
+  const clear = mk('button', 'soft-btn', '<span aria-hidden="true">↩️</span> Start again');
+  const skip = mk('button', 'soft-btn', 'Next one ▶');
+  row.append(clear, skip);
+  run.stage.append(ui.top, ui.ask, ui.rep, box, row, ui.explain);
+  const S = Math.max(220, box.clientWidth || 300);
+  const k = Math.min(2, window.devicePixelRatio || 1);
+  [guide, ink].forEach((c) => { c.width = Math.round(S * k); c.height = Math.round(S * k); });
+  const W = guide.width;
+  const p = ink.getContext('2d');
+  const core = document.createElement('canvas');
+  const wide = document.createElement('canvas');
+  [core, wide].forEach((c) => { c.width = W; c.height = W; });
+  let glyph = '';
+  let item = null;
+  let i = -1;
+  let drawing = false;
+  let last = null;
+  let tries = 0;
+  let coreData = null;
+  let wideData = null;
+  let colour = '';
+  const font = () => `700 ${Math.round(W * 0.7)}px ${family}`;
+  const put = (c, how) => {
+    const x = c.getContext('2d');
+    x.clearRect(0, 0, W, W);
+    x.font = font();
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.lineJoin = 'round';
+    how(x);
+  };
+  const say = () => (nums ? sayNumber(item) : sayLetter(item));
+  const next = async () => {
+    i += 1;
+    if (i >= items.length) { complete(run, { q: run.q, r: run.r, stars: 2, pts: items.length + 1, title: 'Beautiful writing!' }); return; }
+    item = items[i];
+    glyph = !nums && L.hasCase && ageIdx() > 0 && Math.random() < 0.5 ? item.face.toLowerCase() : item.face;
+    tries = 0;
+    coreData = null;
+    colour = getComputedStyle(document.documentElement).getPropertyValue(PALETTE[i % PALETTE.length]).trim() || '#2E6BD4';
+    try { await document.fonts.load(font(), glyph); } catch { /* the fallback face still traces */ }
+    if (state.act !== run) return;
+    const y = W * 0.53;
+    put(guide, (x) => {
+      x.fillStyle = '#E6EDF5';
+      x.fillText(glyph, W / 2, y);
+      x.setLineDash([W * 0.02, W * 0.018]);
+      x.lineWidth = Math.max(2, W * 0.008);
+      x.strokeStyle = '#9FB0C4';
+      x.strokeText(glyph, W / 2, y);
+    });
+    put(core, (x) => { x.fillStyle = '#000'; x.fillText(glyph, W / 2, y); });
+    put(wide, (x) => { x.fillStyle = '#000'; x.strokeStyle = '#000'; x.lineWidth = W * 0.1; x.fillText(glyph, W / 2, y); x.strokeText(glyph, W / 2, y); });
+    coreData = core.getContext('2d').getImageData(0, 0, W, W).data;
+    wideData = wide.getContext('2d').getImageData(0, 0, W, W).data;
+    p.clearRect(0, 0, W, W);
+    run.round = i;
+    actDots(run, ui.dots);
+    ui.explain.textContent = '';
+    say();
+  };
+  ui.rep.addEventListener('click', (e) => { e.stopImmediatePropagation(); if (item) say(); }, { capture: true });
+  const at = (e) => {
+    const r = ink.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) * W) / r.width, y: ((e.clientY - r.top) * W) / r.height };
+  };
+  const stroke = (a, b) => {
+    p.strokeStyle = colour;
+    p.lineCap = 'round';
+    p.lineJoin = 'round';
+    p.lineWidth = W * 0.075;
+    p.beginPath();
+    p.moveTo(a.x, a.y);
+    p.lineTo(b.x + 0.01, b.y);
+    p.stroke();
+  };
+  const success = () => {
+    drawing = false;
+    run.q += 1;
+    if (!tries) run.r += 1;
+    J.traced += 1;
+    coreData = null;
+    put(guide, (x) => { x.fillStyle = colour; x.fillText(glyph, W / 2, W * 0.53); });
+    p.clearRect(0, 0, W, W);
+    sfx.right();
+    pipRight(run, !tries);
+    party(box);
+    ui.explain.textContent = pick(['Perfect!', 'Lovely!', 'Brilliant!', 'Super tracing!']);
+    say();
+    later(run, next, 1700);
+  };
+  /* Covered: how much of the letter has ink on it. Inside: how much of
+     the ink is on or near the letter. Both on a grid of points. */
+  run.check = () => {
+    if (!coreData) return false;
+    const inkData = p.getImageData(0, 0, W, W).data;
+    const step = Math.max(2, Math.round(W / 70));
+    let want = 0; let got = 0; let inked = 0; let inside = 0;
+    for (let y = 0; y < W; y += step) {
+      for (let x = 0; x < W; x += step) {
+        const o = (y * W + x) * 4 + 3;
+        if (coreData[o] > 0) { want += 1; if (inkData[o] > 0) got += 1; }
+        if (inkData[o] > 0) { inked += 1; if (wideData[o] > 0) inside += 1; }
+      }
+    }
+    const covered = want ? got / want : 0;
+    const tidy = inked ? inside / inked : 0;
+    if (covered >= (ageIdx() === 0 ? 0.5 : 0.62) && tidy >= 0.6) { success(); return true; }
+    if (inked > want * 0.6 && tidy < 0.6 && !run.toldTidy) { run.toldTidy = true; speak('Try to stay inside the letter!'); }
+    return false;
+  };
+  run.inkCtx = p;
+  run.glyphAt = () => ({ glyph, font: font(), x: W / 2, y: W * 0.53 });
+  ink.addEventListener('pointerdown', (e) => {
+    if (!coreData) return;
+    e.preventDefault();
+    try { ink.setPointerCapture(e.pointerId); } catch { /* fine */ }
+    drawing = true;
+    last = at(e);
+    stroke(last, last);
+  });
+  ink.addEventListener('pointermove', (e) => {
+    if (!drawing) return;
+    const q = at(e);
+    stroke(last, q);
+    last = q;
+  });
+  ['pointerup', 'pointercancel'].forEach((t) => ink.addEventListener(t, () => {
+    if (!drawing) return;
+    drawing = false;
+    run.check();
+  }));
+  clear.addEventListener('click', () => { sfx.pop(); tries += 1; p.clearRect(0, 0, W, W); });
+  skip.addEventListener('click', () => { sfx.pop(); run.q += 1; next(); });
+  next();
+}
+
+/* ---------- Photo jigsaw -----------------------------------------------
+   One of the board's real photographs, cut into squares and mixed up.
+   Tap two pieces to swap them; a piece in the right place gets a green
+   edge. A hundred and sixty photographs, so it is never the same twice. */
+
+function cropSquare(url, size, then) {
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const s = Math.min(img.naturalWidth, img.naturalHeight);
+    c.getContext('2d').drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, size, size);
+    then(c.toDataURL('image/jpeg', 0.85));
+  };
+  img.onerror = () => then(null);
+  img.src = url;
+}
+
+function startJigsaw(run, tries = 0) {
+  const n = [2, 3, 3, 4, 4][run.d];
+  const item = pick(pictureAll);
+  run.stage.replaceChildren(mk('h2', 'ask act-ask', 'Put the picture back together!'), mk('p', 'screen-hint', 'Getting the picture…'));
+  cropSquare(`photos/${item.slug}.jpg`, 600, (url) => {
+    if (state.act !== run) return;
+    if (!url) { if (tries < 4) startJigsaw(run, tries + 1); return; }
+    const hint = mk('p', 'screen-hint', 'Tap two pieces to swap them.');
+    const wrap = mk('div', 'jig-wrap');
+    const board = mk('div', 'jig');
+    board.style.setProperty('--n', n);
+    const pieces = range(0, n * n - 1).map((i) => {
+      const b = mk('button', 'jig-piece');
+      b.dataset.i = i;
+      b.style.backgroundImage = `url(${url})`;
+      b.style.backgroundPosition = `${((i % n) / (n - 1)) * 100}% ${(Math.floor(i / n) / (n - 1)) * 100}%`;
+      b.setAttribute('aria-label', `Piece ${i + 1}`);
+      return b;
+    });
+    let order = shuffled(pieces);
+    while (order.every((b, i) => Number(b.dataset.i) === i)) order = shuffled(pieces);
+    board.append(...order);
+    wrap.append(board);
+    if (ageIdx() < 2) {
+      const peek = mk('img', 'jig-peek');
+      peek.src = url;
+      peek.alt = '';
+      wrap.append(peek);
+    }
+    run.stage.replaceChildren(mk('h2', 'ask act-ask', 'Put the picture back together!'), hint, wrap);
+    let sel = null;
+    let moves = 0;
+    const mark = () => [...board.children].forEach((b, i) => b.classList.toggle('is-home', Number(b.dataset.i) === i));
+    mark();
+    speak('Put the picture back together!');
+    board.addEventListener('click', (e) => {
+      const b = e.target.closest('.jig-piece');
+      if (!b || board.classList.contains('is-solved')) return;
+      if (!sel) { sel = b; b.classList.add('is-picked'); sfx.pop(); return; }
+      if (sel === b) { b.classList.remove('is-picked'); sel = null; return; }
+      const a = sel;
+      sel = null;
+      a.classList.remove('is-picked');
+      const spot = document.createComment('');
+      a.replaceWith(spot);
+      b.replaceWith(a);
+      spot.replaceWith(b);
+      moves += 1;
+      sfx.snap();
+      mark();
+      if (![...board.children].every((x, i) => Number(x.dataset.i) === i)) return;
+      board.classList.add('is-solved');
+      hint.textContent = `It’s ${/^[aeiou]/i.test(item.word) ? 'an' : 'a'} ${item.word.toLowerCase()}!`;
+      party(board);
+      sfx.cheer();
+      if (hasSound(item.word)) speak(hint.textContent, { then: () => playAnimal(item.word) });
+      else speak(hint.textContent);
+      later(run, () => complete(run, { q: 1, r: moves <= n * n ? 1 : 0, stars: 3, pts: 3, title: 'Puzzle done!', line: `You put the ${item.word.toLowerCase()} back together in ${moves} moves.` }), 2400);
+    });
+  });
+}
+
+/* ---------- Colouring book ----------------------------------------------
+   Ten pictures drawn for colouring, every part its own region. Tap a
+   colour, tap a part. Finished ones go on the fridge with the drawings,
+   and like the drawings they earn no stars. */
+
+const INKLINE = 'stroke="#2A2F38" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+const COLOUR_ART = [
+  ['Fish', '🐟', '<rect class="cz" x="0" y="160" width="200" height="40"/><path class="cz" d="M78 60 Q95 38 114 58 Z"/><path class="cz" d="M40 96 Q90 42 142 96 Q90 150 40 96 Z"/><path class="cz" d="M140 96 L180 64 L172 96 L180 128 Z"/><path class="cz" d="M92 102 Q108 92 120 106 Q106 114 92 102 Z"/><circle class="cz" cx="66" cy="88" r="9"/><circle cx="64" cy="88" r="3" fill="#2A2F38"/><circle class="cz" cx="30" cy="44" r="7"/><circle class="cz" cx="22" cy="22" r="5"/>'],
+  ['House', '🏠', '<rect class="cz" x="0" y="166" width="200" height="34"/><circle class="cz" cx="166" cy="34" r="18"/><rect class="cz" x="126" y="46" width="16" height="32"/><polygon class="cz" points="38,92 100,40 162,92"/><rect class="cz" x="50" y="92" width="100" height="74"/><rect class="cz" x="88" y="122" width="24" height="44"/><rect class="cz" x="60" y="104" width="20" height="20"/><rect class="cz" x="120" y="104" width="20" height="20"/>'],
+  ['Butterfly', '🦋', '<ellipse class="cz" cx="70" cy="75" rx="40" ry="32" transform="rotate(-20 70 75)"/><ellipse class="cz" cx="130" cy="75" rx="40" ry="32" transform="rotate(20 130 75)"/><ellipse class="cz" cx="76" cy="132" rx="28" ry="21" transform="rotate(25 76 132)"/><ellipse class="cz" cx="124" cy="132" rx="28" ry="21" transform="rotate(-25 124 132)"/><circle class="cz" cx="64" cy="72" r="11"/><circle class="cz" cx="136" cy="72" r="11"/><ellipse class="cz" cx="100" cy="105" rx="9" ry="46"/><path d="M96 62 Q86 36 74 30 M104 62 Q114 36 126 30" fill="none"/>'],
+  ['Flower', '🌷', '<polygon class="cz" points="70,150 130,150 122,196 78,196"/><rect class="cz" x="96" y="84" width="8" height="66"/><ellipse class="cz" cx="80" cy="124" rx="17" ry="8" transform="rotate(-30 80 124)"/><ellipse class="cz" cx="120" cy="114" rx="17" ry="8" transform="rotate(30 120 114)"/><ellipse class="cz" cx="100" cy="37" rx="13" ry="21"/><ellipse class="cz" cx="120" cy="49" rx="13" ry="21" transform="rotate(60 120 49)"/><ellipse class="cz" cx="120" cy="71" rx="13" ry="21" transform="rotate(120 120 71)"/><ellipse class="cz" cx="100" cy="83" rx="13" ry="21"/><ellipse class="cz" cx="80" cy="71" rx="13" ry="21" transform="rotate(60 80 71)"/><ellipse class="cz" cx="80" cy="49" rx="13" ry="21" transform="rotate(120 80 49)"/><circle class="cz" cx="100" cy="60" r="14"/>'],
+  ['Rocket', '🚀', '<circle class="cz" cx="164" cy="44" r="16"/><circle class="cz" cx="34" cy="40" r="6"/><polygon class="cz" points="70,128 52,168 82,150"/><polygon class="cz" points="130,128 148,168 118,150"/><path class="cz" d="M100 18 Q132 50 130 100 L130 150 L70 150 L70 100 Q68 50 100 18 Z"/><circle class="cz" cx="100" cy="82" r="15"/><polygon class="cz" points="80,150 120,150 100,194"/>'],
+  ['Ice cream', '🍦', '<polygon class="cz" points="64,106 136,106 100,192"/><circle class="cz" cx="77" cy="92" r="25"/><circle class="cz" cx="123" cy="92" r="25"/><circle class="cz" cx="100" cy="60" r="27"/><circle class="cz" cx="100" cy="28" r="9"/>'],
+  ['Car', '🚗', '<rect class="cz" x="0" y="170" width="200" height="30"/><path class="cz" d="M64 84 L136 84 L156 114 L44 114 Z"/><rect class="cz" x="18" y="112" width="164" height="42" rx="12"/><path class="cz" d="M72 92 L97 92 L97 112 L58 112 Z"/><path class="cz" d="M103 92 L128 92 L142 112 L103 112 Z"/><circle class="cz" cx="55" cy="156" r="17"/><circle class="cz" cx="145" cy="156" r="17"/><circle class="cz" cx="55" cy="156" r="6"/><circle class="cz" cx="145" cy="156" r="6"/>'],
+  ['Turtle', '🐢', '<ellipse class="cz" cx="58" cy="142" rx="15" ry="10"/><ellipse class="cz" cx="142" cy="142" rx="15" ry="10"/><circle class="cz" cx="166" cy="110" r="18"/><circle cx="172" cy="104" r="3" fill="#2A2F38"/><path class="cz" d="M34 132 Q100 26 166 132 Z"/><polygon class="cz" points="100,70 118,85 112,108 88,108 82,85"/><circle class="cz" cx="64" cy="114" r="10"/><circle class="cz" cx="136" cy="114" r="10"/>'],
+  ['Cat', '🐱', '<polygon class="cz" points="44,78 54,24 92,56"/><polygon class="cz" points="156,78 146,24 108,56"/><circle class="cz" cx="100" cy="104" r="62"/><ellipse class="cz" cx="78" cy="94" rx="10" ry="13"/><ellipse class="cz" cx="122" cy="94" rx="10" ry="13"/><polygon class="cz" points="92,116 108,116 100,126"/><path d="M100 126 Q90 142 80 134 M100 126 Q110 142 120 134 M38 112 L72 118 M38 128 L72 124 M162 112 L128 118 M162 128 L128 124" fill="none"/>'],
+  ['Rainbow', '🌈', '<circle class="cz" cx="170" cy="40" r="16"/><path class="cz" d="M20 150 A80 80 0 0 1 180 150 L165 150 A65 65 0 0 0 35 150 Z"/><path class="cz" d="M35 150 A65 65 0 0 1 165 150 L150 150 A50 50 0 0 0 50 150 Z"/><path class="cz" d="M50 150 A50 50 0 0 1 150 150 L135 150 A35 35 0 0 0 65 150 Z"/><ellipse class="cz" cx="36" cy="156" rx="32" ry="17"/><ellipse class="cz" cx="164" cy="156" rx="32" ry="17"/>'],
+];
+const COLOUR_PAINTS = ['#E24A3F', '#F27A22', '#FFD43B', '#34A05B', '#12A0A0', '#5FB4E8', '#2E6BD4', '#8B4FCF', '#F06BA8', '#8A5A2B', '#21252C', '#FFFFFF'];
+
+function startColoring(run) {
+  let art = rnd(COLOUR_ART.length);
+  let paint = COLOUR_PAINTS[0];
+  let touched = false;
+  const ask = mk('h2', 'ask act-ask', 'Pick a colour, then tap a part!');
+  const pics = mk('div', 'draw-tools colour-pics');
+  const page = mk('div', 'colour-page');
+  const paints = mk('div', 'draw-tools');
+  const save = mk('button', 'big-btn draw-save', 'Put it on the fridge ✓');
+  const fridge = mk('div', 'fridge');
+  run.stage.append(ask, pics, page, paints, save, fridge);
+  const draw = () => {
+    page.innerHTML = `<svg viewBox="0 0 200 200" role="img" aria-label="${COLOUR_ART[art][0]} to colour" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="200" fill="#fff"/><g ${INKLINE}>${COLOUR_ART[art][2]}</g></svg>`;
+    page.querySelectorAll('.cz').forEach((z) => z.setAttribute('fill', '#fff'));
+    pics.querySelectorAll('.tool').forEach((b, i) => b.classList.toggle('is-on', i === art));
+    touched = false;
+  };
+  pics.replaceChildren(...COLOUR_ART.map(([name, e], i) => {
+    const b = mk('button', 'tool', e);
+    b.setAttribute('aria-label', name);
+    b.addEventListener('click', () => { sfx.pop(); art = i; draw(); });
+    return b;
+  }));
+  paints.replaceChildren(...COLOUR_PAINTS.map((c, i) => {
+    const b = mk('button', `tool tool--color${i === 0 ? ' is-on' : ''}`);
+    b.style.setProperty('--sw', c);
+    b.setAttribute('aria-label', c === '#FFFFFF' ? 'White' : `Colour ${i + 1}`);
+    b.addEventListener('click', () => {
+      sfx.pop();
+      paint = c;
+      paints.querySelectorAll('.is-on').forEach((x) => x.classList.remove('is-on'));
+      b.classList.add('is-on');
+    });
+    return b;
+  }));
+  page.addEventListener('click', (e) => {
+    const z = e.target.closest('.cz');
+    if (!z) return;
+    z.setAttribute('fill', paint);
+    touched = true;
+    sfx.place(COLOUR_PAINTS.indexOf(paint) % 8);
+  });
+  const renderFridge = () => {
+    const list = loadDrawings();
+    fridge.replaceChildren(...(list.length ? [mk('p', 'fridge-title', 'On the fridge')] : []), ...list.map((url, i) => {
+      const d = mk('span', 'fridge-pic');
+      d.style.setProperty('--tilt', `${((i % 3) - 1) * 4}deg`);
+      const img = new Image();
+      img.alt = '';
+      img.src = url;
+      d.append(img);
+      return d;
+    }));
+  };
+  save.addEventListener('click', () => {
+    if (!touched) { speak('Colour something first!'); wiggle(save); return; }
+    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(page.querySelector('svg'))], { type: 'image/svg+xml' }));
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = 480;
+      c.height = 480;
+      const x = c.getContext('2d');
+      x.fillStyle = '#fff';
+      x.fillRect(0, 0, 480, 480);
+      x.drawImage(img, 0, 0, 480, 480);
+      URL.revokeObjectURL(url);
+      saveDrawing(c.toDataURL('image/jpeg', 0.75));
+      J.drawings += 1;
+      renderFridge();
+      party(save);
+      sfx.cheer();
+      speak('Beautiful! It’s on the fridge!');
+      complete(run, { pts: 4, keep: true });
+      touched = false;
+    };
+    img.src = url;
+  });
+  draw();
+  renderFridge();
+  speak('Pick a colour, then tap a part!');
+}
+
+/* ---------- Dot to dot ---------------------------------------------------
+   Join the dots in order and a picture appears. The youngest count to
+   seven; older children count in twos, threes, fives and tens, or go
+   A to Z. */
+
+const STAR_POINTS = range(0, 9).map((i) => {
+  const a = -Math.PI / 2 + (i * Math.PI) / 5;
+  const r = i % 2 ? 19 : 43;
+  return [Math.round(50 + Math.cos(a) * r), Math.round(53 + Math.sin(a) * r)];
+});
+const DOT_PICTURES = [
+  ['house', '🏠', [[22, 88], [22, 48], [50, 16], [78, 48], [78, 88]], '#E24A3F'],
+  ['kite', '🪁', [[50, 8], [84, 40], [50, 92], [16, 40]], '#2E6BD4'],
+  ['boat', '⛵', [[50, 10], [82, 56], [92, 62], [76, 86], [24, 86], [8, 62], [48, 62]], '#12A0A0'],
+  ['star', '⭐', STAR_POINTS, '#F2A122'],
+  ['heart', '❤️', [[50, 88], [18, 58], [12, 36], [24, 18], [42, 20], [50, 34], [58, 20], [76, 18], [88, 36], [82, 58]], '#E2588F'],
+  ['rocket', '🚀', [[50, 6], [66, 28], [66, 68], [82, 86], [60, 80], [50, 94], [40, 80], [18, 86], [34, 68], [34, 28]], '#8B4FCF'],
+  ['fish', '🐟', [[10, 50], [26, 32], [50, 24], [72, 32], [84, 46], [96, 28], [96, 72], [84, 54], [72, 68], [50, 76], [26, 68]], '#F27A22'],
+  ['tree', '🌲', [[50, 6], [78, 44], [62, 44], [86, 74], [58, 74], [58, 94], [42, 94], [42, 74], [14, 74], [38, 44], [22, 44]], '#34A05B'],
+];
+
+function dotLabels(count, d) {
+  if (d <= 2) return range(1, count).map(String);
+  const kind = pick(d === 3 ? ['two', 'five', 'abc'] : ['five', 'ten', 'abc', 'three']);
+  if (kind === 'abc') return range(0, count - 1).map((i) => String.fromCharCode(65 + i));
+  const step = { two: 2, three: 3, five: 5, ten: 10 }[kind];
+  return range(1, count).map((i) => String(i * step));
+}
+
+function startDots(run) {
+  const pics = run.d === 0 ? DOT_PICTURES.slice(0, 3) : run.d === 1 ? DOT_PICTURES.slice(0, 6) : DOT_PICTURES;
+  const queue = sample(pics, ageIdx() === 0 ? 1 : 2);
+  run.total = queue.length;
+  const ui = quizUi(run);
+  run.ui = ui;
+  const board = mk('div', 'dot-board');
+  run.stage.append(ui.top, ui.ask, ui.rep, board, ui.explain);
+  let pic = 0;
+  const show = () => {
+    if (pic >= queue.length) { complete(run, { q: run.q, r: run.r, stars: 3, pts: 3, title: 'Join-the-dots star!' }); return; }
+    const [name, e, pts, colour] = queue[pic];
+    const labels = dotLabels(pts.length, run.d);
+    let next = 0;
+    run.wrong = 0;
+    run.round = pic;
+    actDots(run, ui.dots);
+    ui.ask.textContent = `Join the dots: ${labels.slice(0, 3).join(', ')}…`;
+    run.cur = { ask: ui.ask.textContent, say: `Join the dots, starting at ${labels[0]}.` };
+    ui.explain.textContent = '';
+    board.classList.remove('is-done');
+    board.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><polygon class="dot-fill" points="${pts.map((p) => p.join(',')).join(' ')}" fill="${colour}"/><polyline class="dot-line" points="" fill="none" stroke="${colour}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="dot-reveal" aria-hidden="true">${e}</span>`;
+    const line = board.querySelector('.dot-line');
+    const drawn = [];
+    const buttons = pts.map(([x, y], i) => {
+      const b = mk('button', 'dot-pt', labels[i]);
+      b.style.left = `${x}%`;
+      b.style.top = `${y}%`;
+      b.setAttribute('aria-label', `Dot ${labels[i]}`);
+      b.addEventListener('click', () => {
+        if (b.classList.contains('is-joined') || board.classList.contains('is-done')) return;
+        if (i !== next) {
+          run.wrong += 1;
+          wiggle(b);
+          sfx.wrong();
+          pipOops(run);
+          buttons[next].classList.add('is-next');
+          return;
+        }
+        b.classList.add('is-joined');
+        b.classList.remove('is-next');
+        drawn.push(`${x},${y}`);
+        line.setAttribute('points', drawn.join(' '));
+        sfx.place(i % 8);
+        next += 1;
+        if (run.d <= 1 && next < pts.length) buttons[next].classList.add('is-next');
+        if (next < pts.length) return;
+        drawn.push(`${pts[0][0]},${pts[0][1]}`);
+        line.setAttribute('points', drawn.join(' '));
+        board.classList.add('is-done');
+        run.q += 1;
+        if (!run.wrong) run.r += 1;
+        sfx.right();
+        pipRight(run, !run.wrong);
+        party(board);
+        ui.explain.textContent = `It’s a ${name}!`;
+        speak(`It's a ${name}!`);
+        pic += 1;
+        later(run, show, 2200);
+      });
+      board.append(b);
+      return b;
+    });
+    if (run.d <= 1) buttons[0].classList.add('is-next');
+    speak(run.cur.say);
+  };
+  show();
+}
+
+/* ---------- Number sprint -------------------------------------------------
+   As many as you can in a minute, against nobody but yourself: the
+   best score is kept, and beating it is the celebration. A wrong
+   answer only wiggles. */
+
+function sprintQuestion(d) {
+  let ask;
+  let ans;
+  if (d === 0) { const a = 1 + rnd(9); ask = `What comes after ${a}?`; ans = a + 1; }
+  else if (d === 1) { const a = 1 + rnd(9); const b = 1 + rnd(10 - a); ask = `${a} + ${b}`; ans = a + b; }
+  else if (d === 2) {
+    if (Math.random() < 0.5) { const a = 2 + rnd(9); const b = 1 + rnd(9); ask = `${a} + ${b}`; ans = a + b; }
+    else { const a = 6 + rnd(13); const b = 1 + rnd(a - 1); ask = `${a} − ${b}`; ans = a - b; }
+  } else {
+    const t = d === 3 ? pick([2, 5, 10]) : 2 + rnd(11);
+    const b = 1 + rnd(d === 3 ? 10 : 12);
+    if (d >= 4 && Math.random() < 0.3) { ask = `${t * b} ÷ ${t}`; ans = b; } else { ask = `${b} × ${t}`; ans = t * b; }
+  }
+  return { ask, ans, opts: nearChoices(ans, 3, [ans + 1, ans - 1, ans + 2, ans - 2, ans + 10]) };
+}
+
+function startSpeed(run) {
+  const secs = [40, 60, 60][ageIdx()];
+  const best = J.best[run.def.id] || 0;
+  const ui = quizUi(run);
+  run.ui = ui;
+  const head = mk('div', 'sprint-head', `<span class="sprint-score">0</span><span class="sprint-best">Best: ${best}</span>`);
+  const bar = mk('div', 'sprint-bar', '<i></i>');
+  const go = mk('button', 'big-btn', 'Ready, steady, go! ▶');
+  ui.ask.textContent = `How many can you get in ${secs} seconds?`;
+  run.stage.append(ui.top, head, bar, ui.ask, ui.box, go);
+  let score = 0;
+  let live = false;
+  let q = null;
+  let wrongHere = false;
+  const ask = () => {
+    q = sprintQuestion(run.d);
+    wrongHere = false;
+    ui.ask.textContent = q.ask;
+    ui.box.className = 'act-choices n3 sprint-choices';
+    ui.box.replaceChildren(...choiceTiles(q.opts.map((x) => numChoice(x, q.ans))));
+  };
+  const end = () => {
+    if (!live) return;
+    live = false;
+    const record = score > best;
+    if (record) J.best[run.def.id] = score;
+    complete(run, {
+      q: run.q, r: run.r, stars: score >= 5 ? 3 : score ? 2 : 1, pts: Math.max(2, score),
+      title: record ? 'New record!' : 'Time’s up!',
+      line: record ? `${score} right — your best ever!` : `You got ${score}. Your best is ${best}.`,
+    });
+  };
+  run.finishNow = end;
+  ui.box.addEventListener('click', (e) => {
+    const b = e.target.closest('.act-choice');
+    if (!b || !live) return;
+    if (!b.choice.ok) { wrongHere = true; wiggle(b); sfx.wrong(); return; }
+    score += 1;
+    run.q += 1;
+    if (!wrongHere) run.r += 1;
+    head.querySelector('.sprint-score').textContent = String(score);
+    sfx.place(Math.min(score, 12));
+    buzz(10);
+    if (best && score === best + 1) { head.classList.add('is-record'); speak('New record!'); }
+    ask();
+  });
+  go.addEventListener('click', () => {
+    go.remove();
+    live = true;
+    bar.firstChild.style.transitionDuration = `${secs}s`;
+    requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.add('is-running')));
+    ask();
+    for (let s = 1; s <= 5; s++) later(run, sfx.tick, (secs - s) * 1000);
+    later(run, end, secs * 1000);
+  });
+  speak(`How many can you get in ${secs} seconds?${best ? ` Your best is ${best}.` : ''}`);
+}
+
+/* ---------- Mystery photo ----------------------------------------------------
+   A photograph starts zoomed right in and blurred, and slowly comes
+   into focus. Guess it as soon as you know. */
+
+function startReveal(run) {
+  const total = [4, 5, 6][ageIdx()];
+  run.total = total;
+  const ui = quizUi(run);
+  run.ui = ui;
+  const box = mk('div', 'reveal-box');
+  run.stage.append(ui.top, ui.ask, box, ui.box, ui.explain);
+  ui.ask.textContent = 'What’s in the picture?';
+  run.cur = { ask: 'What’s in the picture?' };
+  const little = ageIdx() === 0;
+  ui.box.addEventListener('click', (e) => {
+    const b = e.target.closest('.act-choice');
+    if (!b || run.locked || state.act !== run) return;
+    if (!b.choice.ok) { run.wrong += 1; wiggle(b); sfx.wrong(); pipOops(run); return; }
+    run.locked = true;
+    box.classList.add('is-open');
+    b.classList.add('is-right');
+    sfx.right();
+    pipRight(run, !run.wrong);
+    run.q += 1;
+    if (!run.wrong) run.r += 1;
+    run.round += 1;
+    actDots(run, ui.dots);
+    ui.explain.textContent = `${run.item.word}!`;
+    cheerThen(run, party(b), { explain: run.item.word });
+    later(run, round, 2600);
+  });
+  const round = () => {
+    if (run.round >= total) { complete(run, { q: run.q, r: run.r }); return; }
+    const item = pick(pictureAll);
+    run.item = item;
+    const same = PICTURE_GROUPS[item.group].list.filter((x) => x !== item);
+    const pool = run.d >= 3 && same.length >= 3 ? same : pictureAll.filter((x) => x.group !== item.group);
+    const choices = shuffled([item, ...sample(pool, run.n - 1)]);
+    const img = new Image();
+    img.alt = '';
+    img.className = 'reveal-img';
+    img.style.transformOrigin = `${20 + rnd(60)}% ${20 + rnd(60)}%`;
+    img.onload = () => requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('is-opening')));
+    img.onerror = () => { box.textContent = item.emoji; box.classList.add('is-open'); };
+    box.className = 'reveal-box';
+    box.replaceChildren(img);
+    img.src = `photos/${item.slug}.jpg`;
+    ui.explain.textContent = '';
+    run.wrong = 0;
+    run.locked = false;
+    actDots(run, ui.dots);
+    ui.box.className = `act-choices n${choices.length}${little ? '' : ' act-choices--text'}`;
+    ui.box.replaceChildren(...choiceTiles(choices.map((x) => ({
+      html: little ? `<span class="emo">${x.emoji}</span>` : `<span class="txt">${x.word}</span>`, label: x.word, ok: x === item,
+    }))));
+    speak('What’s in the picture?');
+  };
+  round();
+}
+
+/* ---------- The new games, in their subjects ----------------------------- */
+
+[
+  { id: 'pop-num', topic: 'maths', title: 'Number bubbles', mark: '🫧', ages: [0, 2], type: 'bubbles', pop: 'num' },
+  { id: 'sprint', topic: 'maths', title: 'Number sprint', mark: '⏱️', ages: [0, 2], type: 'speed' },
+  { id: 'trace-num', topic: 'maths', title: 'Trace numbers', mark: '✏️', ages: [0, 1], type: 'trace', trace: 'num', area: 'body' },
+  { id: 'pop-abc', topic: 'reading', title: 'Letter bubbles', mark: '🫧', ages: [0, 2], type: 'bubbles', pop: 'abc' },
+  { id: 'trace', topic: 'reading', title: 'Trace letters', mark: '✏️', ages: [0, 2], type: 'trace', trace: 'abc', area: 'body' },
+  { id: 'pop-world', topic: 'science', title: 'Nature bubbles', mark: '🫧', ages: [0, 2], type: 'bubbles', pop: 'world' },
+  { id: 'reveal', topic: 'science', title: 'Mystery photo', mark: '🔍', ages: [0, 2], type: 'reveal' },
+  { id: 'jigsaw', topic: 'puzzles', title: 'Photo jigsaw', mark: '🖼️', ages: [0, 2], type: 'jigsaw' },
+  { id: 'dots', topic: 'puzzles', title: 'Dot to dot', mark: '✳️', ages: [0, 2], type: 'dots' },
+  { id: 'colour', topic: 'create', title: 'Colouring book', mark: '🖌️', ages: [0, 2], type: 'color' },
+].forEach((a) => {
+  const def = { type: 'quiz', area: TOPICS[a.topic].area, ...a };
+  ACTIVITIES.push(def);
+  ACT[def.id] = def;
+});
+
+STICKERS.push(
+  ['friend1', '🥚', 'First friend', 'Hatch an egg, or finish a world on the Journey.', () => Object.keys(J.friends).length >= 1],
+  ['friend10', '🐾', 'Animal family', 'Find 10 animal friends.', () => Object.keys(J.friends).length >= 10],
+  ['level10', '🧗', 'Climber', 'Reach level 10 on the Journey.', () => J.map.at >= 9],
+  ['world1', '🏁', 'World explorer', 'Finish a whole world on the Journey.', () => J.map.at >= PER_WORLD],
+  ['tracer', '✏️', 'Neat writer', 'Trace 10 letters or numbers.', () => J.traced >= 10],
+  ['sprint', '⏱️', 'Speedy', 'Get 10 in a Number sprint.', () => (J.best.sprint || 0) >= 10],
+  ['jigsaw', '🖼️', 'Puzzle pro', 'Finish 3 photo jigsaws.', () => ((J.acts.jigsaw && J.acts.jigsaw.n) || 0) >= 3],
+);
+
+/* ---------- Backup, and moving to a new device ----------------------------
+   No account means no cloud copy, so a grown-up can take one: every
+   child's progress, drawings and settings in one small file, and the
+   same file read back on another device. Recordings stay behind —
+   they are the grown-up's voice, and large. */
+
+const BACKUP_KEY = /^wekids-[a-z-]+(:p\d+)?$/;
+
+function backupFile() {
+  const data = {};
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (BACKUP_KEY.test(key)) data[key] = localStorage.getItem(key);
+    }
+  } catch { /* nothing to read */ }
+  return { app: 'wekids', version: el('appVersion').textContent, saved: new Date().toISOString(), data };
+}
+
+el('backupSave').addEventListener('click', () => {
+  save();
+  saveJourney();
+  const blob = new Blob([JSON.stringify(backupFile())], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `wekids-backup-${dayKey()}.json`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  el('backupNote').textContent = 'Saved. Keep the file somewhere safe, or open it on the new device.';
+});
+
+el('backupFile').addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const note = el('backupNote');
+  try {
+    if (file.size > 5 * 1024 * 1024) throw new Error('too big');
+    const b = JSON.parse(await file.text());
+    const entries = b && b.app === 'wekids' && b.data && typeof b.data === 'object' ? Object.entries(b.data) : [];
+    if (!entries.length || !entries.every(([k, v]) => BACKUP_KEY.test(k) && typeof v === 'string')) throw new Error('not a backup');
+    if (!confirm('Replace everything on this device with the backup? This can’t be undone.')) return;
+    Object.keys(localStorage).filter((k) => BACKUP_KEY.test(k)).forEach((k) => localStorage.removeItem(k));
+    entries.forEach(([k, v]) => localStorage.setItem(k, v));
+    try { sessionStorage.setItem('wekids-picked', '1'); } catch { /* asks who is playing */ }
+    location.reload();
+  } catch {
+    note.textContent = 'That file isn’t a WeKids backup.';
+  }
+});
+
+SCREEN_DRAW.map = renderMap;
+SCREEN_DRAW.friends = renderFriends;
+
+/* The home screen's Journey button and the egg in Pip's arms. */
+function renderHomeExtras() {
+  el('mapLevel').textContent = `Level ${J.map.at + 1} · ${worldName(Math.floor(J.map.at / PER_WORLD))}`;
+  const egg = el('eggBtn');
+  eggRing(egg);
+  egg.setAttribute('aria-label', J.egg >= EGG_SIZE ? 'Your egg is ready to hatch!' : `Your egg: ${J.egg} of ${EGG_SIZE} stars`);
+}
+
+el('mapBtn').addEventListener('click', () => { sfx.pop(); mapJumped = false; navigate({ screen: 'map' }); });
+el('eggBtn').addEventListener('click', () => { sfx.pop(); navigate({ screen: 'friends' }); });
+
 /* ---------- Start-up for the garden ------------------------------- */
 
 checkStickers({ quiet: true });
@@ -7985,7 +9126,8 @@ const wanted = asked === 'bangla' ? 'letters' : asked;
 const askedLang = asked === 'bangla' ? 'bn' : params.get('lang');
 if (askedLang && activeLangs().includes(askedLang)) setLang(askedLang);
 
-const known = [...document.querySelectorAll('.home-card')].map((t) => t.dataset.screen);
+/* The app shortcuts open the adventure too, which has no card. */
+const known = [...document.querySelectorAll('.home-card')].map((t) => t.dataset.screen).concat(['today', 'map', 'friends']);
 /* Always start on the home menu, so back from a shortcut lands there. */
 history.replaceState({ nav: { screen: 'home' }, depth: 0 }, '');
 applyNav({ screen: 'home' });

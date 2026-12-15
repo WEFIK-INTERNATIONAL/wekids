@@ -649,7 +649,8 @@ children the subjects.
 So that it never becomes "another quiz", the subjects use eleven kinds of activity: pick the
 answer; tap in order (spelling, number lines, ABC order, what comes first); pairs; stories;
 drawing; story dice; big ideas; xylophone, songs and "Copy Pip"; breathing; a feelings check-in;
-and wiggles. Questions are generated, not listed, so a game played twice is two different games,
+and wiggles — and since 2.0 seven more: bubbles, tracing, photo jigsaws, colouring, dot to dot,
+a sprint and a mystery photo (see "Endless, not addictive"). Questions are generated, not listed, so a game played twice is two different games,
 and the generators are checked for exactly one right answer and no duplicate choices at every
 age and difficulty.
 
@@ -725,6 +726,44 @@ Names are typed by a grown-up and only ever go into the page as text.
 
 With a name, Pip says it ("Good morning, Maya!"), and the week, the report and the reset question
 say whose they are.
+
+### Endless, not addictive
+
+2.0 answers "the same lessons again get boring" without borrowing from slot machines. (The table
+above still holds: the adventure ends and the limit still puts Pip to sleep. What is endless is
+the variety, not the session.)
+
+**What keeps it fresh.** The Journey is worlds of six levels each, eight worlds, then round again
+with a lap number. Each level's game is drawn from a seeded random (level number and age), so
+level 12 is the same game each time it is opened — a child can go back to a favourite — and
+level 13 is a different one. Inside every game the questions, bubbles, photos, letters and
+pictures are generated fresh. Eighteen kinds of game now share the subjects, so a session moves
+between popping, tracing, swapping, joining dots, sprinting and watching a photo appear.
+
+**What keeps them coming back** is things to look forward to, all of them earned by learning and
+none of them lost by stopping:
+- the next level, and the next world's look and animal friend;
+- an egg that fills with stars and hatches a friend with a real fact, so the reward teaches
+  something too;
+- a sprint that is only against the child's own best;
+- the garden, the sticker book and the friend book, which only ever grow.
+
+**What is left out on purpose.** No streak that breaks, no lives or energy to wait for, no random
+prizes bought or paid for, no "you'll lose this" messages, no notifications, no leaderboard against
+other children, no infinite feed. Stars are not spent, so nothing can be lost. Levels are short
+(a set of five to eight) so the daily limit and the wiggle breaks still land between games. The
+Journey sits beside today's adventure, which still ends with a quest away from the screen.
+
+**Stars on the map** are one to three by accuracy (90 % and 60 %), not speed, so a careful child
+is never behind a quick one. A level can be replayed; only the best stars are kept.
+
+**Stored**: `wekids-journey` gains `map` (`at`, the next level, and `stars` per level), `egg`,
+`friends`, `best` (sprint scores) and `traced`. An older save without them starts at level one
+with an empty egg.
+
+**Moving device** writes every `wekids-*` key (each child's too) into one JSON file in the
+browser, and reading one back checks the shape, asks first, then replaces those keys and reloads.
+Nothing goes through a server.
 
 ### What is not here yet
 

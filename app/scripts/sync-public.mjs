@@ -14,7 +14,7 @@ const out = fileURLToPath(new URL('../public', import.meta.url));
 
 export const PUBLIC_FILES = [
   'manifest.webmanifest', '_headers', 'favicon.ico', 'apple-touch-icon.png', 'og.png',
-  '404.html', 'privacy.html', 'doc.css', 'robots.txt', 'sitemap.xml', '.well-known',
+  '404.html', 'privacy.html', 'welcome.html', 'doc.css', 'robots.txt', 'sitemap.xml', '.well-known',
   'icons', 'photos', 'sounds',
 ];
 

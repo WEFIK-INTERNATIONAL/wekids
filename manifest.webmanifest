@@ -8,45 +8,188 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "any",
   "background_color": "#F4F7FA",
   "theme_color": "#F4F7FA",
-  "categories": ["education", "kids"],
+  "categories": [
+    "education",
+    "kids"
+  ],
   "prefer_related_applications": false,
-  "launch_handler": { "client_mode": ["navigate-existing", "auto"] },
+  "launch_handler": {
+    "client_mode": [
+      "navigate-existing",
+      "auto"
+    ]
+  },
   "icons": [
-    { "src": "icons/wekids.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "icons/wekids-48.png", "sizes": "48x48", "type": "image/png", "purpose": "any" },
-    { "src": "icons/wekids-72.png", "sizes": "72x72", "type": "image/png", "purpose": "any" },
-    { "src": "icons/wekids-96.png", "sizes": "96x96", "type": "image/png", "purpose": "any" },
-    { "src": "icons/wekids-128.png", "sizes": "128x128", "type": "image/png", "purpose": "any" },
-    { "src": "icons/wekids-144.png", "sizes": "144x144", "type": "image/png", "purpose": "any" },
-    { "src": "icons/wekids-152.png", "sizes": "152x152", "type": "image/png", "purpose": "any" },
-    { "src": "icons/wekids-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/wekids-256.png", "sizes": "256x256", "type": "image/png", "purpose": "any" },
-    { "src": "icons/wekids-384.png", "sizes": "384x384", "type": "image/png", "purpose": "any" },
-    { "src": "icons/wekids-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/wekids-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "icons/wekids-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "icons/wekids-monochrome-512.png", "sizes": "512x512", "type": "image/png", "purpose": "monochrome" }
+    {
+      "src": "icons/wekids.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/wekids-48.png",
+      "sizes": "48x48",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/wekids-72.png",
+      "sizes": "72x72",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/wekids-96.png",
+      "sizes": "96x96",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/wekids-128.png",
+      "sizes": "128x128",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/wekids-144.png",
+      "sizes": "144x144",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/wekids-152.png",
+      "sizes": "152x152",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/wekids-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/wekids-256.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/wekids-384.png",
+      "sizes": "384x384",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/wekids-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/wekids-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/wekids-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/wekids-monochrome-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "monochrome"
+    }
   ],
   "screenshots": [
-    { "src": "icons/shot-phone.jpg", "sizes": "824x1830", "type": "image/jpeg",
-      "form_factor": "narrow", "label": "Every activity, one tap from the home screen" },
-    { "src": "icons/shot-phone-pics.jpg", "sizes": "824x1830", "type": "image/jpeg",
-      "form_factor": "narrow", "label": "Fruits, animals, birds and more, as real photographs" },
-    { "src": "icons/shot-wide.jpg", "sizes": "1280x800", "type": "image/jpeg",
-      "form_factor": "wide", "label": "Tap a letter to hear it, in five languages" }
+    {
+      "src": "icons/shot2-phone-home.jpg",
+      "sizes": "824x1830",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Pip, today's adventure, and every subject one tap away"
+    },
+    {
+      "src": "icons/shot2-phone-journey.jpg",
+      "sizes": "824x1830",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "The Journey: worlds of levels that never run out"
+    },
+    {
+      "src": "icons/shot2-phone-games.jpg",
+      "sizes": "824x1830",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Games for reading, maths, science and more, at three ages"
+    },
+    {
+      "src": "icons/shot2-wide.jpg",
+      "sizes": "1280x800",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "A learning garden for ages 3 to 9, in five languages"
+    }
   ],
   "shortcuts": [
-    { "name": "Today’s adventure", "short_name": "Adventure", "url": "/?screen=today",
-      "icons": [{ "src": "icons/wekids-96.png", "sizes": "96x96", "type": "image/png" }] },
-    { "name": "Play", "short_name": "Play", "url": "/?screen=play",
-      "icons": [{ "src": "icons/wekids-96.png", "sizes": "96x96", "type": "image/png" }] },
-    { "name": "Letters", "short_name": "Letters", "url": "/?screen=letters",
-      "icons": [{ "src": "icons/wekids-96.png", "sizes": "96x96", "type": "image/png" }] },
-    { "name": "বাংলা", "short_name": "বাংলা", "url": "/?screen=letters&lang=bn",
-      "icons": [{ "src": "icons/wekids-96.png", "sizes": "96x96", "type": "image/png" }] }
+    {
+      "name": "Today’s adventure",
+      "short_name": "Adventure",
+      "url": "/?screen=today",
+      "icons": [
+        {
+          "src": "icons/wekids-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Play",
+      "short_name": "Play",
+      "url": "/?screen=play",
+      "icons": [
+        {
+          "src": "icons/wekids-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Letters",
+      "short_name": "Letters",
+      "url": "/?screen=letters",
+      "icons": [
+        {
+          "src": "icons/wekids-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "বাংলা",
+      "short_name": "বাংলা",
+      "url": "/?screen=letters&lang=bn",
+      "icons": [
+        {
+          "src": "icons/wekids-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

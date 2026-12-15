@@ -29,16 +29,22 @@ daily limit, and when it is up Pip finishes the game in hand and goes to sleep.
 | | |
 |---|---|
 | **Pip and today's adventure** | Pip greets the child on the home screen and shares a fun fact when tapped. The adventure is three stops on a path, a sun lands on the week when they play, and a prize at the end. Missing a day loses nothing. |
-| **Maths** | Counting, more or fewer, adding and taking away with pictures, missing numbers, a number line, telling the time, times tables and fractions. |
-| **Reading** | First sounds, rhymes, ABC order, spelling with letter tiles, reading a word to find its picture, and the missing letter. |
-| **Science** | Weather, animal homes, float or sink, alive or not, everyday and sometimes food, and a fact finder about animals, space and the body. |
-| **Puzzles** | Patterns, odd one out, pairs (pictures, letters, words or times tables) and "what comes first?". |
+| **The Journey** | Worlds of levels that never run out — Sunny Meadow, Bubble Bay, Jumbo Jungle, Star Station, Dino Valley and more. Every level is a different game at the child's age, worth one to three stars; the last level of each world brings its animal friend. |
+| **Eggs and friends** | Every star fills the egg in Pip's arms; a full egg hatches one of twenty animal friends, each with a real fact, kept in a friend book. |
+| **Maths** | Counting, more or fewer, adding and taking away with pictures, missing numbers, a number line, telling the time, times tables, fractions, number bubbles, tracing numbers and a beat-your-best sprint. |
+| **Reading** | First sounds, rhymes, ABC order, spelling with letter tiles, reading a word to find its picture, the missing letter, letter bubbles and tracing letters with a finger. |
+| **Science** | Weather, animal homes, float or sink, alive or not, everyday and sometimes food, a fact finder about animals, space and the body, "who lives here?" bubbles and a mystery photo that comes into focus. |
+| **Puzzles** | Patterns, odd one out, pairs (pictures, letters, words or times tables), "what comes first?", photo jigsaws and dot to dot. |
 | **Stories** | Seven short animated explanations — how a seed grows, egg to chicken, washing hands, being a good friend, day and night, where rain comes from, the Sun and the planets — each ending with one question. |
-| **Create** | A drawing board with a rainbow brush and stickers that puts pictures "on the fridge", story dice, and big-idea questions for brainstorming out loud. |
+| **Create** | A drawing board with a rainbow brush and stickers that puts pictures "on the fridge", a colouring book, story dice, and big-idea questions for brainstorming out loud. |
 | **Music** | A xylophone, four old songs to learn bar by bar, and "Copy Pip", a listening and memory game. |
 | **Calm & move** | Breathing with Pip ("smell the flower, blow out the candle"), a feelings check-in that answers kindly, and wiggles. |
 | **My garden · Stickers · Quests** | The garden's seven beds, a sticker book that says how to earn each one, and quests to do together. |
 | **Children** | Several children on one device — siblings, or a classroom's tablet. Each has their own stars, garden, stickers, age and play time; with more than one, WeKids opens on "Who is playing?" and Pip greets the child by name. Added, named and deleted under ⚙. |
+| **Move to a new device** | ⚙ saves everything — every child, drawing and setting — as one small file, and opens it on the new device. |
+
+A page for grown-ups and schools, ready to share or advertise, is at
+[`welcome.html`](https://wekids.wefik.world/welcome.html).
 
 Every game gets a little harder after a set that was nearly all right first time, and a little
 easier after one that wasn't. Pip watches every answer — a jump for a right one, an "oops" face
@@ -147,6 +153,8 @@ first keeps the original keys, a second starts fresh, the start-up picker, delet
 data only, and names that are only ever text. `tests/e2e/polish.spec.js` covers voices (choice,
 pacing, the offline retry), haptics, Pip's reactions, the remote control, install help, the iOS
 launch images, and every screen at a small phone, a phone on its side and a television.
+`tests/e2e/play.spec.js` covers the Journey (every level playable at every age, unlocking, a
+world's friend), hatching, each new game finishing, backup and restore, and the welcome page.
 
 WebKit on Linux needs system libraries once: `sudo npx playwright install-deps webkit`. WebKit is
 not iOS: before a release, check on a real iPhone and iPad that sound plays on the first tap after

@@ -175,15 +175,25 @@
            when tapped: nothing on the board makes a sound before the
            first touch. -->
       <div class="hero">
-        <button class="hero-pip" id="heroPip" aria-label="Pip. Tap for a fun fact"></button>
+        <div class="hero-pip-wrap">
+          <button class="hero-pip" id="heroPip" aria-label="Pip. Tap for a fun fact"></button>
+          <!-- Pip holds the egg: it fills with stars, and hatches a friend. -->
+          <button class="egg-btn" id="eggBtn" aria-label="Your egg"><span aria-hidden="true">🥚</span></button>
+        </div>
         <div class="hero-say">
           <p class="bubble" id="heroBubble">Hi! I’m Pip.</p>
           <div class="week" id="heroWeek"></div>
         </div>
-        <button class="adv-btn" id="advBtn">
-          <span class="adv-mark" aria-hidden="true">🗺️</span>
-          <span class="adv-text"><span id="advLabel">Today’s adventure</span><span class="adv-steps" id="advSteps" aria-hidden="true"></span></span>
-        </button>
+        <div class="hero-go">
+          <button class="adv-btn" id="advBtn">
+            <span class="adv-mark" aria-hidden="true">🗺️</span>
+            <span class="adv-text"><span id="advLabel">Today’s adventure</span><span class="adv-steps" id="advSteps" aria-hidden="true"></span></span>
+          </button>
+          <button class="adv-btn map-btn" id="mapBtn">
+            <span class="adv-mark" aria-hidden="true">🧭</span>
+            <span class="adv-text"><span>Journey</span><span class="map-level" id="mapLevel">Level 1</span></span>
+          </button>
+        </div>
       </div>
 
       <h2 class="home-sec home-sec--learn">Learn &amp; play</h2>
@@ -216,6 +226,7 @@
       <h2 class="home-sec">My things</h2>
       <div class="home-grid home-grid--mine">
         <button class="home-card" data-screen="garden" style="--c: var(--m3)"><span class="home-mark home-mark--emoji" aria-hidden="true">🌻</span><span class="home-label">My garden</span></button>
+        <button class="home-card" data-screen="friends" style="--c: var(--m2)"><span class="home-mark home-mark--emoji" aria-hidden="true">🐾</span><span class="home-label">Friends</span></button>
         <button class="home-card" data-screen="stickers" style="--c: var(--m5)"><span class="home-mark home-mark--emoji" aria-hidden="true">🏅</span><span class="home-label">Stickers</span></button>
         <button class="home-card" data-screen="explore" style="--c: var(--m4)"><span class="home-mark home-mark--emoji" aria-hidden="true">🧭</span><span class="home-label">Quests</span></button>
       </div>
@@ -232,6 +243,8 @@
     <section class="screen topic is-hidden" id="screen-music" aria-label="Music"></section>
     <section class="screen topic is-hidden" id="screen-calm" aria-label="Calm and move"></section>
     <section class="screen is-hidden" id="screen-today" aria-label="Today’s adventure"></section>
+    <section class="screen is-hidden" id="screen-map" aria-label="Journey"></section>
+    <section class="screen is-hidden" id="screen-friends" aria-label="Animal friends"></section>
     <section class="screen is-hidden" id="screen-explore" aria-label="Quests"></section>
     <section class="screen is-hidden" id="screen-garden" aria-label="My garden"></section>
     <section class="screen is-hidden" id="screen-stickers" aria-label="Stickers"></section>
@@ -544,6 +557,15 @@
       <span>Soft music on the menus (never during a game)</span>
     </label>
 
+    <!-- No account, so the grown-up keeps the copy. -->
+    <h3 class="panel-sub">Move to a new device</h3>
+    <button class="soft-btn" id="backupSave"><span aria-hidden="true">💾</span> Save a backup file</button>
+    <label class="soft-btn file-btn"><span aria-hidden="true">📂</span> Restore from a backup<input type="file" id="backupFile" accept="application/json,.json" class="sr-only"></label>
+    <p class="panel-note" id="backupNote">
+      Every child's progress, drawings and settings in one small file, to keep
+      or to open on another device. Recordings stay on this one.
+    </p>
+
     <!-- Your voice: record a word once and the board says it in your
          voice from then on. Kept on this device only. -->
     <h3 class="panel-sub">Your voice</h3>
@@ -567,6 +589,7 @@
     <footer class="panel-foot">
       <p class="panel-foot-name"><strong>WeKids</strong> <span id="appVersion">dev</span> · A WEFIK product</p>
       <p class="panel-foot-links">
+        <a href="welcome.html" target="_blank" rel="noopener">About WeKids</a>
         <a href="privacy.html" target="_blank" rel="noopener">Privacy</a>
         <a href="credits.html" target="_blank" rel="noopener">Photo and sound credits</a>
       </p>

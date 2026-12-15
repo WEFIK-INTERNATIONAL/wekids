@@ -107,10 +107,12 @@ async function icons(browser) {
    app: a fresh profile would open on "Which languages?", so the save
    is seeded with all five switched on and the question answered. */
 async function shots(browser, base) {
+  /* New names whenever they change: /icons/ is cached for a year. */
   const jobs = [
-    { path: '/', w: 412, h: 915, scale: 2, mobile: true, out: 'icons/shot-phone.jpg' },
-    { path: '/?screen=pictures', w: 412, h: 915, scale: 2, mobile: true, out: 'icons/shot-phone-pics.jpg' },
-    { path: '/?screen=letters', w: 1280, h: 800, scale: 1, mobile: false, out: 'icons/shot-wide.jpg' },
+    { path: '/', w: 412, h: 915, scale: 2, mobile: true, out: 'icons/shot2-phone-home.jpg' },
+    { path: '/?screen=map', w: 412, h: 915, scale: 2, mobile: true, out: 'icons/shot2-phone-journey.jpg' },
+    { path: '/?screen=reading', w: 412, h: 915, scale: 2, mobile: true, out: 'icons/shot2-phone-games.jpg' },
+    { path: '/', w: 1280, h: 800, scale: 1, mobile: false, out: 'icons/shot2-wide.jpg' },
   ];
   for (const job of jobs) {
     const ctx = await browser.newContext({
@@ -120,15 +122,22 @@ async function shots(browser, base) {
       hasTouch: job.mobile,
       serviceWorkers: 'block',
     });
+    /* A board a few days in: a world finished, an egg half full. */
     await ctx.addInitScript(() => {
       localStorage.setItem('wekids-v1', JSON.stringify({
-        langs: ['en', 'bn', 'es', 'fr', 'ar'], lang: 'en', chosen: true, stars: 12,
+        langs: ['en', 'bn', 'es', 'fr', 'ar'], lang: 'en', chosen: true, stars: 46,
+      }));
+      const day = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
+      localStorage.setItem('wekids-journey', JSON.stringify({
+        age: 'explorer', days: [day(5), day(3), day(2), day(1), day(0)], egg: 17,
+        map: { at: 8, stars: { 0: 3, 1: 3, 2: 2, 3: 3, 4: 3, 5: 2, 6: 3, 7: 2 } },
+        friends: { bunny: day(2), panda: day(1), dolphin: day(0) },
       }));
     });
     const tab = await ctx.newPage();
     await tab.goto(new URL(job.path, base).href, { waitUntil: 'networkidle' });
     await tab.evaluate(() => document.fonts.ready);
-    await tab.waitForTimeout(600);
+    await tab.waitForTimeout(1200);
     /* JPEG: these are mostly photographs, and a PNG of one is a megabyte. */
     await tab.screenshot({ path: join(root, job.out), type: 'jpeg', quality: 84 });
     console.log(`  ${job.out}  ${job.w * job.scale}×${job.h * job.scale}`);

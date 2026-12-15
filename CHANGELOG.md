@@ -2,6 +2,48 @@
 
 All notable changes to WeKids. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.0.0 — 2026-12-15
+
+**Endless play.** WeKids now has a Journey that never runs out, animal friends to find, seven
+new kinds of game, a way to move to a new device, and a page that says what it is.
+
+### Added
+- **The Journey**: worlds of levels — Sunny Meadow, Bubble Bay, Jumbo Jungle, Snowy Peaks, Sandy
+  Dunes, Star Station, Dino Valley, Cloud Castle — then round again. Every level is a different
+  game at the child's age, the same game each time it is opened; one to three stars by how many
+  were right; the sixth level of each world is a big one and brings that world's animal friend.
+  Opened from the button beside today's adventure, which says the level and the world.
+- **Eggs and friends**: every star fills the egg in Pip's arms; at 25 it hatches one of twenty
+  animal friends, each with a real fact. A friend book shows who has been found and how to find
+  the rest. Friends also appear in the garden.
+- **Seven new kinds of game**, ten new activities:
+  - *bubbles* to pop — the number, the letter, or the animal from a place (maths, reading,
+    science);
+  - *tracing* letters and numbers with a finger, checked for how much is covered and how tidily
+    (reading, and numbers in maths);
+  - a *photo jigsaw* of real photographs, solved by swapping pieces (puzzles);
+  - *dot to dot*, counting in ones, twos, fives or tens, or the alphabet for 7–9 (puzzles);
+  - a *colouring book* of ten pictures that go on the fridge (create, no stars);
+  - a *beat-your-best sprint* of quick sums, 40 or 60 seconds (maths);
+  - a *mystery photo* that slowly comes into focus (science).
+- **Move to a new device**: ⚙ → *Move to a new device* saves every child's progress, drawings and
+  settings as one small file, and opens one on the new device (after asking first).
+- **welcome.html**, a page for grown-ups and schools: what WeKids is, every subject, safety, the
+  daily limit, schools, installing on each device, and questions. Linked from the grown-ups panel.
+- New store screenshots (phone: home, Journey, games; wide) in the manifest and the Android app.
+- Seven new stickers: first friend, ten friends, level ten, first world, tracer, sprint, jigsaw.
+- `tests/e2e/play.spec.js`: 10 tests — every level playable at every age, unlocking and a world's
+  friend, hatching, bubbles, tracing, the jigsaw, dot to dot, the sprint's best, the mystery photo
+  and colouring, backup and restore, and the welcome page on a 320-point phone.
+
+### Changed
+- The "Today's adventure" home-screen shortcut now opens the adventure (it opened the home screen).
+- Today's adventure can pick any of the new games.
+
+### Kept on purpose
+No streak that can be lost, no loot boxes, no timers that nag, no purchases, no feed that never
+ends, no accounts. The daily limit and the wiggle breaks still apply on the Journey.
+
 ## 1.2.0 — 2026-12-15
 
 **Sound, touch, and every screen.** WeKids now sounds better, can be felt, installs properly on
