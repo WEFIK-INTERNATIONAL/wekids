@@ -102,7 +102,7 @@ test.describe('Voices', () => {
     await page.waitForFunction(() => window.__said.length > 0);
     const little = await page.evaluate(() => window.__said[0]);
     expect(big.rate).toBeGreaterThan(little.rate);
-    expect(big.pitch).toBeLessThan(little.pitch);
+    expect([big.pitch, little.pitch]).toEqual([1, 1]);
   });
 
   test('when the online voice fails, the same line is said by the device’s own', async ({ page }) => {
@@ -114,6 +114,51 @@ test.describe('Voices', () => {
     const [first, second] = await page.evaluate(() => window.__said);
     expect(first.voice).toContain('Aria');
     expect(second).toMatchObject({ text: first.text, voice: 'Samantha' });
+  });
+
+  test('Pip talks only when it helps: no robot cheers, a tip once, a question once', async ({ page }) => {
+    await fakeVoices(page);
+    await seed(page, { board: { muted: false, stars: 3 } });
+    await page.goto('/?screen=maths');
+    await page.click('#screen-maths .act-card[data-act="more"]');
+    await page.waitForFunction(() => window.__said.length === 1);
+    const tap = async (ok) => page.locator('#screen-maths .act-choice').nth(await choiceIndex(page, 'maths', ok)).click();
+    const next = (r) => page.waitForFunction((n) => state.act.round === n && !state.act.locked, r, { timeout: 15000 });
+    await tap(false);
+    await tap(true);
+    await page.waitForTimeout(700);
+    let said = await page.evaluate(() => window.__said.map((x) => x.text));
+    expect(said).toHaveLength(3); // the question, one kind tip, and — because it took two goes — the why
+    await next(1);
+    await tap(false); // a second slip in the same game is not talked about
+    await tap(true);
+    await next(2);
+    await tap(true);
+    await next(3);
+    said = await page.evaluate(() => window.__said);
+    expect(said.filter((x) => /try|another go|look again|not that/i.test(x.text))).toHaveLength(1);
+    expect(said.some((x) => /Yaaay|Woohoo|Hooray|Yippee/.test(x.text))).toBe(false);
+    expect(said.every((x) => x.pitch === 1 && x.rate >= 0.8)).toBe(true);
+    const asks = said.map((x) => x.text).filter((t) => /^Which number/.test(t));
+    expect(asks.every((t, i) => i === 0 || t !== asks[i - 1])).toBe(true);
+  });
+
+  test('a grown-up can switch Pip’s voice off, and nothing is said after that', async ({ page }) => {
+    await fakeVoices(page);
+    await seed(page, { board: { muted: false } });
+    await page.goto('/');
+    await hold(page, '#parentBtn');
+    await expect(page.locator('#speechToggle')).toBeChecked();
+    await expect(page.locator('#effectsToggle')).toBeChecked();
+    await expect(page.locator('#voiceRow')).toBeVisible();
+    await page.locator('#speechToggle').uncheck();
+    await expect(page.locator('#voiceRow')).toBeHidden();
+    expect(await page.evaluate(() => localStorage.getItem('wekids-speech'))).toBe('off');
+    await page.goto('/?screen=letters');
+    await page.evaluate(() => { window.__said = []; });
+    await page.locator('#lettersGrid .magnet').first().click();
+    await page.waitForTimeout(600);
+    expect(await page.evaluate(() => window.__said)).toEqual([]);
   });
 
   test('a line with no recording is not fetched on a device with no voice', async ({ page }) => {
@@ -138,14 +183,41 @@ test.describe('Touch and Pip', () => {
     await page.click('#screen-maths .act-card[data-act="more"]');
     await page.locator('#screen-maths .act-choice').nth(await choiceIndex(page, 'maths', false)).click();
     await expect(page.locator('#screen-maths .act-top .pip')).toHaveClass(/pip--oops/);
-    expect(await page.evaluate(() => window.__buzz)).toEqual([8]);
+    expect(await page.evaluate(() => window.__buzz)).toEqual([40]);
     await page.locator('#screen-maths .act-choice').nth(await choiceIndex(page, 'maths', true)).click();
     await expect(page.locator('#screen-maths .act-top .pip')).toHaveClass(/pip--cheer/);
-    expect(await page.evaluate(() => window.__buzz)).toEqual([8, [14, 40, 22]]);
+    expect(await page.evaluate(() => window.__buzz)).toEqual([40, [30, 60, 30]]);
     await page.evaluate(() => { localStorage.setItem('wekids-haptics', 'off'); window.__buzz = []; });
     await page.waitForFunction(() => !state.act.locked, null, { timeout: 15000 });
     await page.locator('#screen-maths .act-choice').nth(await choiceIndex(page, 'maths', true)).click();
     expect(await page.evaluate(() => window.__buzz)).toEqual([]);
+  });
+
+  test('every vibration is long enough to feel, and tapping or painting never buzzes', async ({ page }) => {
+    await fakeVibration(page);
+    await seed(page);
+    await page.goto('/');
+    const pulses = await page.evaluate(() => Object.values(BUZZ).flatMap((p) => [].concat(p).filter((_, i) => i % 2 === 0)));
+    expect(Math.min(...pulses)).toBeGreaterThanOrEqual(20);
+    await page.evaluate(() => { sfx.pop(); sfx.place(3); sfx.flip(); sfx.tick(); });
+    expect(await page.evaluate(() => window.__buzz)).toEqual([]);
+  });
+
+  test('sound effects switch off on their own; the buzz and the voice stay', async ({ page }) => {
+    await fakeVoices(page);
+    await fakeVibration(page);
+    await page.addInitScript(() => {
+      window.__tones = 0;
+      const make = AudioContext.prototype.createOscillator;
+      AudioContext.prototype.createOscillator = function () { window.__tones += 1; return make.call(this); };
+    });
+    await seed(page, { board: { muted: false, stars: 3 } });
+    await page.goto('/?screen=maths');
+    await page.click('#screen-maths .act-card[data-act="more"]');
+    await page.evaluate(() => { localStorage.setItem('wekids-effects', 'off'); window.__tones = 0; window.__buzz = []; });
+    await page.locator('#screen-maths .act-choice').nth(await choiceIndex(page, 'maths', false)).click();
+    expect(await page.evaluate(() => [window.__tones, window.__buzz])).toEqual([0, [40]]);
+    expect(await page.evaluate(() => window.__said.map((x) => x.text).slice(-1)[0])).toMatch(/try|go|look|not that/i);
   });
 
   test('three right in a row lights a flame', async ({ page }) => {

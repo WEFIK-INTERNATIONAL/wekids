@@ -2,6 +2,35 @@
 
 All notable changes to WeKids. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.4.0 — 2026-12-15
+
+**Pip talks like a person, and only when it helps.**
+
+### Fixed
+- **Vibration you can feel.** Pulses were 6–22 ms, below what most phone motors can turn into a
+  buzz. Now one meaning each, 25–160 ms: a double pulse for a right answer, one soft bump for a
+  wrong one, a flourish for a finished game, a sparkle for a sticker, the biggest for the egg, a
+  short tick for a right step. Taps, paint strokes and dice rolls no longer vibrate.
+
+### Changed
+- **A natural voice.** Every line at the voice's own pitch and close to its own pace (0.9–1.0 by
+  age, never below 0.8 except the 🐢 button). The cheers were said at half speed and 1.4× pitch —
+  the robot sound — and are no longer spoken at all: a right answer is a chime, Pip's jump and the
+  word on screen.
+- **Pip talks only when it helps.** A question is read when it changes, not again each round. "Try
+  again" is said once a game. The why ("5 is bigger than 3") is said after a mistake, when it
+  teaches; right first time it is on screen to read. The end of a game says its title only.
+- **The best voice, in a familiar accent.** Among equally good voices, the device's own English
+  (en-IN on an Indian phone), then US, then UK. Android's Chrome marks none as default, so Pip used
+  to speak whichever came first — Australian.
+- **Sound and touch, under ⚙**, one switch each: Pip's voice (with the voice picker), sound
+  effects, menu music and vibration. Effects off keeps the voice and the buzz. Voice off quiets
+  recorded words too, but not the animals. The vibration note says what was measured: a phone on
+  Silent, or with touch vibration off, won't vibrate.
+
+### Removed
+- The four spoken cheer clips (`yaaay`, `woohoo`, `hooray`, `yippee`) from the offline download.
+
 ## 2.3.0 — 2026-12-15
 
 **A front door.** Someone opening wekids.wefik.in in a browser for the first time now meets WeKids

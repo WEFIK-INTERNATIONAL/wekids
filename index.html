@@ -606,22 +606,32 @@
       <button class="soft-btn" id="offlineBtn">Download the photos and sounds</button>
     </div>
 
-    <!-- Which voice reads to the child, a haptic tick, menu music. -->
+    <!-- Four switches, one job each: Pip's voice, the effects, the menu
+         music and vibration. The 🔊 button at the top still silences all. -->
     <h3 class="panel-sub">Sound and touch</h3>
+    <label class="voice-row">
+      <input type="checkbox" id="speechToggle">
+      <span>Pip's voice: reads questions and says the words</span>
+    </label>
     <div class="voice-row voice-row--select" id="voiceRow">
       <label for="voiceSelect">Voice</label>
       <select id="voiceSelect"></select>
       <button class="voice-try" id="voiceTry" aria-label="Hear this voice"><span aria-hidden="true">▶</span></button>
     </div>
     <p class="panel-note" id="voiceNote">★ the most natural. Pip picks the best one on its own.</p>
-    <label class="voice-row" id="hapticRow">
-      <input type="checkbox" id="hapticToggle">
-      <span>Gentle vibration on answers and stickers</span>
+    <label class="voice-row">
+      <input type="checkbox" id="effectsToggle">
+      <span>Sound effects: a chime when it's right</span>
     </label>
     <label class="voice-row">
       <input type="checkbox" id="musicToggle">
       <span>Soft music on the menus (never during a game)</span>
     </label>
+    <label class="voice-row" id="hapticRow">
+      <input type="checkbox" id="hapticToggle">
+      <span>Vibration on answers and stickers</span>
+    </label>
+    <p class="panel-note" id="hapticNote">A phone on Silent, or with touch vibration off in its own settings, won't vibrate.</p>
 
     <!-- No account, so the grown-up keeps the copy. -->
     <h3 class="panel-sub">Move to a new device</h3>

@@ -1472,10 +1472,25 @@ function voiceScore(v) {
   if (FINE_VOICES.test(v.name)) s += 60;
   if (CLEAR_VOICES.some((n) => v.name.startsWith(n))) s += 30;
   if (v.localService) s += 20;
-  if (/^en[-_](GB|US|AU|IE|NZ|CA)/i.test(v.lang)) s += 5;
+  s += accentScore(v.lang);
   if (NOVELTY_VOICES.test(v.name)) s -= 200;
   if (/espeak/i.test(`${v.name} ${v.voiceURI}`)) s -= 60;
   return s;
+}
+
+/* Among equally good voices, the accent the family hears every day
+   (the device's own language, "en-IN" on an Indian phone), then US,
+   then UK English. Android's Chrome lists one voice per country, none
+   marked default, so without this Pip spoke whichever came first —
+   Australian. Small numbers: a better-sounding voice still wins. */
+function accentScore(lang) {
+  const tag = (x) => String(x || '').replace('_', '-').toLowerCase();
+  const l = tag(lang);
+  if (/^en-/.test(l) && l === tag(navigator.language)) return 8;
+  if (/^en-us/.test(l)) return 6;
+  if (/^en-gb/.test(l)) return 5;
+  if (/^en-(au|ie|nz|ca)/.test(l)) return 3;
+  return 0;
 }
 
 function bestVoice(list) {
@@ -1562,15 +1577,23 @@ function voiceClipFor(text) {
    replays; any other tap puts it back (see the speak bar). */
 let slowFactor = 1;
 
-/* How fast, and how bright, for the child's age: a little slower and
-   higher for three-year-olds, nearer a grown-up's talk for the big
-   ones. Every rate the board asks for is scaled, so a stretched
-   "Yaaay!" is still stretched. */
-const SPEECH_PACE = [{ rate: 0.95, pitch: 1 }, { rate: 1, pitch: 1 }, { rate: 1.1, pitch: 0.93 }];
+/* Natural speech: the device's own voice at its own pitch, only a
+   little slower than grown-up talk. Raising a synthetic voice's pitch
+   or stretching a word ("Yaaay!" at half speed) is what made Pip sound
+   like a robot, so age moves the pace a touch and never the pitch, and
+   no line is said slower than 0.8 except by the 🐢 button. */
+const SPEECH_PACE = [0.9, 0.95, 1];
+
+/* Pip's voice can be switched off under ⚙ without losing the chimes. */
+const SPEECH_PREF = 'wekids-speech';
+const voiceOn = () => pref(SPEECH_PREF) !== 'off';
+/* The chimes and boops have a switch of their own. */
+const EFFECTS_PREF = 'wekids-effects';
+const effectsOn = () => pref(EFFECTS_PREF) !== 'off';
 
 function speak(text, opts = {}) {
-  const { rate = 0.82, pitch = 1.12, then, lang = 'en-US', voice, retry = true } = opts;
-  if (state.muted) {
+  const { rate = 1, then, lang = 'en-US', voice, retry = true } = opts;
+  if (state.muted || !voiceOn()) {
     if (then) setTimeout(then, 340);
     return;
   }
@@ -1586,10 +1609,9 @@ function speak(text, opts = {}) {
     return;
   }
   speechSynthesis.cancel();
-  const pace = SPEECH_PACE[ageIdx()];
   const u = new SpeechSynthesisUtterance(text);
-  u.rate = Math.min(2, rate * slowFactor * pace.rate);
-  u.pitch = pitch * pace.pitch;
+  u.rate = Math.min(1.3, Math.max(0.8, rate * SPEECH_PACE[ageIdx()]) * slowFactor);
+  u.pitch = 1;
   u.lang = lang;
   if (v) u.voice = v;
   let finished = false;
@@ -2330,6 +2352,13 @@ function stopSound() {
    if we're no longer the current sound, we have nothing to say. */
 function playClip(key, src, onFail, onEnd) {
   if (state.muted || !player) return;
+  /* With Pip's voice off, a spoken file is quiet too — a word, a
+     letter, a grown-up's recording. An animal's noise and the child
+     hearing their own take are not voice. */
+  if (!voiceOn() && key !== 'take' && !ANIMAL_SOUNDS.has(key)) {
+    if (onEnd) setTimeout(onEnd, 300);
+    return;
+  }
   stopSound();
   /* A clip always wins over whatever the voice was still saying —
      otherwise walking from Numbers to বাংলা plays "seven" over সাত. */
@@ -3009,17 +3038,17 @@ choicesBox.addEventListener('click', (e) => {
     sfx.right();
     addStar();
     markSeen(item);
-    const word = party(btn);
-    /* The slow rate is what stretches "Yaaay!" out — speech synthesis
-       won't lengthen a vowel just because it's spelled long. Finding
-       the cow is rewarded with an actual moo. */
+    party(btn);
+    /* The chime, the jump and "Yaaay!" on the screen say well done; the
+       voice only names what was found. Finding the cow is rewarded with
+       an actual moo. */
     const roar = item.kind === 'picture' && hasSound(item.word);
     /* In the sound game the noise was the question, so the answer is
        the name: "Cow." and then the moo once more, to pair them. */
     const named = g.set === 'sounds'
       ? () => speak(item.say, { rate: 0.86, then: () => playAnimal(item.word) })
       : () => (roar ? playAnimal(item.word) : speak(item.say, { rate: 0.86 }));
-    speak(word, { rate: 0.58, pitch: 1.4, then: named });
+    setTimeout(() => { if (state.game === g) named(); }, 400);
     g.round += 1;
     renderDots();
     setTimeout(() => { if (state.game === g) nextRound(); }, g.set === 'sounds' ? 4200 : 2900);
@@ -4451,8 +4480,7 @@ function englishVoiceUrls() {
     if (p) add(`${p}. ${p}. ${it.word}.`);
   });
   add('Who makes this sound?');
-  ['Yaaay!', 'Woohoo!', 'Hooray!', 'Yippee!', 'You did it! Well done!']
-    .forEach(add);
+  add('You did it! Well done!');
   const seen = new Set();
   const urls = [];
   texts.forEach((text) => {
@@ -4963,11 +4991,22 @@ function buzz(pattern) {
   if (iosTick) iosTick.click();
 }
 
-const BUZZ = { right: [14, 40, 22], wrong: 8, cheer: [20, 60, 20, 60, 50], sticker: [10, 30, 10, 30, 10], place: 6, grow: [8, 30, 8] };
-Object.entries(BUZZ).forEach(([k, pattern]) => {
-  const play = sfx[k];
-  sfx[k] = (...a) => { buzz(pattern); return play(...a); };
-});
+/* One meaning each, and long enough to feel: below about 20 ms most
+   phone motors never spin up, which is why the old 6–14 ms ticks did
+   nothing on so many Android phones. Taps, paint strokes and dice rolls
+   don't vibrate at all — only what a child should notice. The keys
+   that share a name with an effect ride along with it (see the end of
+   "More sounds"); `step` is used directly. */
+const BUZZ = {
+  right: [30, 60, 30], //            da-dum: that's it
+  wrong: 40, //                      one soft bump: try again
+  step: 25, //                       a right step: a tile placed, a sprint answer
+  snap: 25, //                       a jigsaw piece clicks home
+  bubble: 25, //                     the right bubble pops
+  cheer: [40, 80, 40, 80, 120], //   a game finished
+  sticker: [30, 60, 30, 60, 90], //  a sticker or a new friend
+  hatch: [40, 80, 40, 80, 160], //   the egg hatches
+};
 
 /* ---------- Pip ----------------------------------------------
    The small amber tile in the logo carries a star: the child, and the
@@ -6253,7 +6292,8 @@ function showEnd(run, o) {
   keepAwake(false);
   party(pip);
   sfx.cheer();
-  speak(`${title} ${line}`, { rate: 0.9 });
+  /* The title is the news ("Brilliant ears!"); the line is there to read. */
+  speak(title);
 }
 
 /* ---------- Quiz: one question, a few big answers ---------------- */
@@ -6304,7 +6344,19 @@ function pipRight(run, firstTry) {
 function pipOops(run) {
   pipMood(run.ui.pip, 'oops', 1100);
   run.combo = 0;
-  if (run.wrong === 1) speak(OOPS[rnd(OOPS.length)]);
+  /* Said once a game. After that the soft boop, the wiggle and Pip's
+     face say "try again" without a word. */
+  if (run.wrong === 1 && !run.oopsSaid) {
+    run.oopsSaid = true;
+    speak(OOPS[rnd(OOPS.length)]);
+  }
+}
+
+/* An instruction is said when it is new. "Which number is bigger?" five
+   times over is noise; the 🔊 button is there for another listen. */
+function askAloud(run, line) {
+  if (line !== run.lastAsk) speak(line);
+  run.lastAsk = line;
 }
 
 function startQuiz(run) {
@@ -6330,11 +6382,15 @@ function nextQuestion(run) {
   ui.explain.textContent = '';
   ui.box.className = `act-choices n${q.choices.length}${q.text ? ' act-choices--text' : ''}`;
   ui.box.replaceChildren(...choiceTiles(q.choices));
-  speak(q.say || q.ask);
+  askAloud(run, q.say || q.ask);
 }
 
-function cheerThen(run, word, q) {
-  speak(word, { rate: 0.58, pitch: 1.4, then: () => { if (state.act === run && q.explain) speak(q.explainSay || q.explain, { rate: 0.86 }); } });
+/* "Yaaay!" is on the screen and in the chime; it is not said. The
+   explanation is said only when the child needed another go — that is
+   when hearing it teaches something. Right first time, it stays on the
+   screen to read. */
+function cheerThen(run, q) {
+  if (q.explain && run.wrong) later(run, () => speak(q.explainSay || q.explain), 450);
 }
 
 /* A right answer, a wrong one, and a stuck one. Wrong costs nothing;
@@ -6356,7 +6412,8 @@ function onQuizTap(run, b) {
     actDots(run, run.ui.dots);
     run.ui.explain.textContent = q.explain || '';
     pipRight(run, !run.wrong);
-    cheerThen(run, party(b), q);
+    party(b);
+    cheerThen(run, q);
     later(run, () => nextQuestion(run), 2400 + (q.explain ? q.explain.length * 60 : 0));
     return;
   }
@@ -6420,7 +6477,7 @@ function nextOrder(run) {
     b.setAttribute('aria-label', t.label);
     return b;
   }));
-  speak(q.say || q.ask);
+  askAloud(run, q.say || q.ask);
 }
 
 function onOrderTap(run, b) {
@@ -6435,6 +6492,7 @@ function onOrderTap(run, b) {
     b.classList.add('is-used');
     run.ui.pool.querySelectorAll('.is-hint').forEach((x) => x.classList.remove('is-hint'));
     sfx.place(run.pos);
+    buzz(BUZZ.step);
     if (q.speakEach) speak(b.tile.label, { rate: 0.9 });
     run.pos += 1;
     if (run.pos < q.answer.length) return;
@@ -6447,7 +6505,7 @@ function onOrderTap(run, b) {
     actDots(run, run.ui.dots);
     run.ui.explain.textContent = q.explain || '';
     pipRight(run, !run.wrong);
-    later(run, () => { sfx.right(); cheerThen(run, party(run.ui.slots), q); }, 450);
+    later(run, () => { sfx.right(); party(run.ui.slots); cheerThen(run, q); }, 450);
     later(run, () => nextOrder(run), 2900 + (q.explain ? q.explain.length * 55 : 0));
     return;
   }
@@ -7047,7 +7105,6 @@ function startMusic(run) {
     rounds += 1;
     dots();
     sfx.right();
-    speak(pick(['Yes!', 'You copied it!', 'Brilliant ears!']));
     if (rounds >= 5) { later(run, () => complete(run, { stars: 3, pts: 4, title: 'Brilliant ears!', line: 'You copied every tune.' }), 1200); return; }
     len = Math.min(7, len + 1);
     later(run, fresh, 1600);
@@ -7320,7 +7377,7 @@ function renderToday() {
     setTimeout(() => {
       party(chest);
       sfx.cheer();
-      speak('You finished today’s adventure! Five bonus stars! Now go and play, and come back tomorrow.', { rate: 0.9 });
+      speak('You finished today’s adventure! Five bonus stars!');
     }, 300);
   }
 }
@@ -7649,15 +7706,18 @@ el('wiggleToggle').addEventListener('change', (e) => {
   saveJourney();
 });
 
-/* Sound and touch, under ⚙: which voice reads to the child, the haptic
-   tick, and the menu music. The voice list is this device's English
-   voices, best first, so a grown-up can hear them and pick the one
-   that sounds most like a person. */
+/* Sound and touch, under ⚙: Pip's voice and which one it is, the
+   effects, the menu music and vibration. The voice list is this
+   device's English voices, best first, so a grown-up can hear them and
+   pick the one that sounds most like a person; it hides while the
+   voice is off. */
 function renderSoundSettings() {
   const sel = el('voiceSelect');
   const voices = englishVoices().filter((v) => voiceScore(v) > -100).sort((a, b) => voiceScore(b) - voiceScore(a));
-  el('voiceRow').classList.toggle('is-hidden', !voices.length);
-  el('voiceNote').classList.toggle('is-hidden', !voices.length);
+  el('speechToggle').checked = voiceOn();
+  el('effectsToggle').checked = effectsOn();
+  el('voiceRow').classList.toggle('is-hidden', !voices.length || !voiceOn());
+  el('voiceNote').classList.toggle('is-hidden', !voices.length || !voiceOn());
   /* The five best, and the one already chosen. Edge on Windows lists
      dozens of online voices; a list that long is no choice at all. */
   const shown = voices.slice(0, 5);
@@ -7668,9 +7728,27 @@ function renderSoundSettings() {
   sel.value = pref(VOICE_PREF) || '';
   if (sel.value !== (pref(VOICE_PREF) || '')) sel.value = '';
   el('hapticRow').classList.toggle('is-hidden', !canBuzz);
+  /* Measured on Android 15: Chrome's vibration is "touch feedback" to
+     the phone, so it is dropped when touch vibration is off, and Chrome
+     skips it on Silent. An iPhone's tick follows neither. */
+  el('hapticNote').classList.toggle('is-hidden', !canVibrate);
   el('hapticToggle').checked = pref(HAPTIC_PREF) !== 'off';
   el('musicToggle').checked = pref(MUSIC_PREF) === 'on';
 }
+
+el('speechToggle').addEventListener('change', (e) => {
+  setPref(SPEECH_PREF, e.target.checked ? 'on' : 'off');
+  if (!e.target.checked) {
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    stopSound();
+  }
+  renderSoundSettings();
+  if (e.target.checked) speak('Hello! I’m Pip. Let’s learn together!');
+});
+el('effectsToggle').addEventListener('change', (e) => {
+  setPref(EFFECTS_PREF, e.target.checked ? 'on' : 'off');
+  if (e.target.checked) sfx.right();
+});
 
 el('voiceSelect').addEventListener('change', (e) => {
   setPref(VOICE_PREF, e.target.value);
@@ -7681,7 +7759,7 @@ el('voiceSelect').addEventListener('change', (e) => {
 el('voiceTry').addEventListener('click', () => speak('Hello! I’m Pip. Let’s learn together!'));
 el('hapticToggle').addEventListener('change', (e) => {
   setPref(HAPTIC_PREF, e.target.checked ? 'on' : 'off');
-  if (e.target.checked) buzz([14, 40, 22]);
+  if (e.target.checked) buzz(BUZZ.right);
 });
 el('musicToggle').addEventListener('change', (e) => setPref(MUSIC_PREF, e.target.checked ? 'on' : 'off'));
 
@@ -7987,10 +8065,22 @@ function seeded(seed) {
 
 /* ---------- More sounds ---------------------------------------- */
 
-sfx.bubble = () => { buzz(6); glide(520, 1100, 0.09, 'sine', 0.09); tone(1350, 0.05, 'triangle', 0.035, 0.06); };
-sfx.snap = () => { buzz(5); tone(880, 0.05, 'triangle', 0.08); tone(1320, 0.04, 'sine', 0.04, 0.04); };
-sfx.hatch = () => { buzz([30, 60, 30, 60, 80]); [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, 0.3, 'triangle', 0.1, i * 0.09)); };
+sfx.bubble = () => { glide(520, 1100, 0.09, 'sine', 0.09); tone(1350, 0.05, 'triangle', 0.035, 0.06); };
+sfx.snap = () => { tone(880, 0.05, 'triangle', 0.08); tone(1320, 0.04, 'sine', 0.04, 0.04); };
+sfx.hatch = () => { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, 0.3, 'triangle', 0.1, i * 0.09)); };
 sfx.tick = () => tone(1200, 0.03, 'square', 0.025);
+
+/* Every effect, now that all are defined: its vibration if it has one,
+   then its sound — unless a grown-up switched effects off under ⚙.
+   Vibration keeps its own switch, so a quiet room can still feel a
+   right answer. */
+Object.keys(sfx).forEach((k) => {
+  const play = sfx[k];
+  sfx[k] = (...a) => {
+    if (BUZZ[k]) buzz(BUZZ[k]);
+    if (effectsOn()) play(...a);
+  };
+});
 
 /* ---------- Friends ---------------------------------------------
    Every friend is a real animal with one true, surprising fact — the
@@ -8910,7 +9000,7 @@ function startSpeed(run) {
     if (!wrongHere) run.r += 1;
     head.querySelector('.sprint-score').textContent = String(score);
     sfx.place(Math.min(score, 12));
-    buzz(10);
+    buzz(BUZZ.step);
     if (best && score === best + 1) { head.classList.add('is-record'); speak('New record!'); }
     ask();
   });
@@ -8954,7 +9044,9 @@ function startReveal(run) {
     run.round += 1;
     actDots(run, ui.dots);
     ui.explain.textContent = `${run.item.word}!`;
-    cheerThen(run, party(b), { explain: run.item.word });
+    party(b);
+    /* Naming the picture is the lesson, so this one is always said. */
+    later(run, () => speak(`${run.item.word}.`), 400);
     later(run, round, 2600);
   });
   const round = () => {
@@ -8981,7 +9073,7 @@ function startReveal(run) {
     ui.box.replaceChildren(...choiceTiles(choices.map((x) => ({
       html: little ? `<span class="emo">${x.emoji}</span>` : `<span class="txt">${x.word}</span>`, label: x.word, ok: x === item,
     }))));
-    speak('What’s in the picture?');
+    askAloud(run, 'What’s in the picture?');
   };
   round();
 }

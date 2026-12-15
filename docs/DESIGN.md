@@ -173,7 +173,7 @@ say a letter sound cleanly. The recordings stay in this browser's storage
 recordings* removes them all.
 
 **Play** — "Find the lion" with four big tiles to choose from. Ten rounds, each
-ending in confetti and a stretched "Yaaay!". Letters, numbers, pictures,
+ending in confetti, a chime and "Yaaay!" on the screen. Letters, numbers, pictures,
 colours, shapes, body, sounds, actions ("Who is sleeping?"), feelings ("Who is
 sad?"), opposites ("Which one is full?"), where ("Find the ball under the
 table"), or a mix. Wrong taps just wiggle and cost nothing; there's no way to
@@ -808,9 +808,19 @@ grown-up can hear the voices under ⚙ and pick one; ★ marks the natural ones.
 speech settings can add more, and that is the honest limit of a voice that is not recorded: the
 real recordings (the বাংলা, the Spanish and French, the animals) are what never vary.
 
-**Speech is paced for the child.** The same voice talks a touch slower and brighter to a
-three-year-old and nearer a grown-up's pace to an eight-year-old. Every rate the board asks for is
-scaled, so the stretched "Yaaay!" stays stretched for everyone.
+**Speech sounds like talking.** Every line is said at the voice's own pitch and close to its own
+pace: a touch slower for a three-year-old, a grown-up's pace for an eight-year-old, never below
+0.8 except the 🐢 button. Pitching a synthetic voice up and stretching a word ("Yaaay!" at half
+speed, 1.4× pitch) was what made Pip sound like a robot, so cheers are no longer spoken — a right
+answer is a chime, Pip's jump and the word on screen. Among equally good voices Pip prefers the
+device's own English (en-IN on an Indian phone), then US, then UK; Android's Chrome marks none of
+its voices as default.
+
+**Pip talks only when it helps.** A question is read when it changes, not again each round; the
+🔊 button is there for another listen. "Try again" is said once a game. The why ("5 is bigger than
+3") is said after a mistake, when hearing it teaches; right first time it stays on the screen. The
+end of a game says its title. Under ⚙ a grown-up can switch Pip's voice, the effects, the music
+and vibration off one at a time; the 🔊 button at the top silences everything.
 
 **Sounds share the room.** While a voice is talking, effects play at a little over half volume,
 so a chime never covers a word. A line that has no recording is not asked for on a device with no
@@ -827,8 +837,13 @@ scale (five notes that can't clash) plays on the home screen, the garden, the st
 and the lists of games — never in a game, a story or a first-words screen, never under a voice,
 never before the first tap.
 
-**Haptics.** On phones that can, a double pulse for a right answer, the faintest tick for a wrong
-one, a flourish for a finished game or a sticker. Android has a vibration API; an iPhone doesn't,
+**Haptics.** On phones that can, a double pulse for a right answer, one soft bump for a wrong one,
+a flourish for a finished game, a sparkle for a sticker, the biggest for the egg, and a short tick
+for a right step (a tile placed, a jigsaw piece home). Each pulse is 25–160 ms: shorter ones never
+spin most phone motors up, which is why the first ticks (6–14 ms) did nothing on many Android
+phones. Taps, paint strokes and dice rolls don't vibrate. On Android 15 Chrome's vibration counts
+as touch feedback, so a phone with touch vibration off drops it, and Chrome doesn't vibrate a phone
+on Silent; the note under ⚙ says so. Android has a vibration API; an iPhone doesn't,
 but from iOS 18 flipping a hidden switch control gives the system's own tick, so iPhones get one
 tick for each of the same moments. Mute leaves haptics on — a silent tablet in a waiting room is
 when they help most — and a grown-up can turn them off.

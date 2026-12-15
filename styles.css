@@ -2125,7 +2125,7 @@ a.soft-btn { display: block; text-align: center; text-decoration: none; }
   min-height: 44px;
   font-weight: 600;
 }
-.voice-row input { width: 24px; height: 24px; accent-color: var(--m1); }
+.voice-row input { flex: none; width: 24px; height: 24px; accent-color: var(--m1); }
 .rec-dot { width: 22px; height: 22px; border-radius: 50%; background: #E24A3F; }
 .speak-bar.is-rec.is-own .rec-dot { background: #fff; border-radius: 5px; }
 /* "says /b/" is a note for the grown-up beside the letter, not a headline. */
