@@ -21,13 +21,19 @@
     "path": "./wekids-upload.keystore",
     "alias": "wekids"
   },
-  "appVersionName": "1.0.0",
-  "appVersionCode": 1,
+  "appVersionName": "2.1.0",
+  "appVersionCode": 2,
   "shortcuts": [
     {
-      "name": "Play",
-      "shortName": "Play",
-      "url": "https://wekids.wefik.world/?screen=play",
+      "name": "Today’s adventure",
+      "shortName": "Adventure",
+      "url": "https://wekids.wefik.world/?screen=today",
+      "chosenIconUrl": "https://wekids.wefik.world/icons/wekids-96.png"
+    },
+    {
+      "name": "Journey",
+      "shortName": "Journey",
+      "url": "https://wekids.wefik.world/?screen=map",
       "chosenIconUrl": "https://wekids.wefik.world/icons/wekids-96.png"
     },
     {
@@ -56,7 +62,12 @@
   "fullScopeUrl": "https://wekids.wefik.world/",
   "minSdkVersion": 24,
   "orientation": "default",
-  "fingerprints": [],
+  "fingerprints": [
+    {
+      "name": "upload",
+      "value": "0A:C4:41:6F:69:75:43:36:56:8B:91:6A:FD:A8:8C:47:40:4D:CB:9A:E5:4C:88:CD:81:93:2D:CC:6C:38:10:66"
+    }
+  ],
   "additionalTrustedOrigins": [],
   "retainedBundles": [],
   "protocolHandlers": [],
@@ -66,5 +77,5 @@
     "standalone",
     "minimal-ui"
   ],
-  "appVersion": "1.0.0"
+  "appVersion": "2.1.0"
 }

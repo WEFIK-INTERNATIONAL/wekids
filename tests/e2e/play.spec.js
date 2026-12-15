@@ -182,3 +182,28 @@ test('the welcome page fits a small phone and links to the app', async ({ page }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await expect(page.locator('a.btn[href="./"]').first()).toBeVisible();
 });
+
+test('the download page offers every way, and marks the one for this device', async ({ browser }) => {
+  const fs = await import('node:fs');
+  const twa = JSON.parse(fs.readFileSync('android/twa-manifest.json', 'utf8'));
+  const android = await browser.newContext({
+    viewport: { width: 360, height: 740 },
+    userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+  });
+  const page = await android.newPage();
+  await page.goto('/get.html');
+  await expect(page.locator('.opt')).toHaveCount(6);
+  await expect(page.locator('#opt-android')).toHaveClass(/is-best/);
+  await expect(page.locator('#apkLink')).toHaveAttribute('href', `https://github.com/WEFIK-INTERNATIONAL/wekids/releases/download/android-v${twa.appVersionName}/wekids.apk`);
+  await expect(page.locator('#apkSha')).toHaveText(/^[0-9a-f]{64}$/);
+  expect(await page.content()).not.toContain('APK_');
+  await expect(page.locator('#installNow')).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await android.close();
+
+  const desk = await browser.newPage();
+  await desk.goto('/get.html');
+  await expect(desk.locator('#opt-pwa')).toHaveClass(/is-best/);
+  await desk.goto('/');
+  await expect(desk.locator('.panel a[href="get.html"]')).toHaveCount(1);
+});

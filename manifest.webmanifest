@@ -156,9 +156,9 @@
       ]
     },
     {
-      "name": "Play",
-      "short_name": "Play",
-      "url": "/?screen=play",
+      "name": "Journey",
+      "short_name": "Journey",
+      "url": "/?screen=map",
       "icons": [
         {
           "src": "icons/wekids-96.png",

@@ -2,6 +2,34 @@
 
 All notable changes to WeKids. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.1.0 — 2026-12-15
+
+**Every way to get it.** WeKids can now be downloaded as an Android app straight from its own
+site, as well as installed from the browser, added to an iPhone or iPad, or played in a browser.
+
+### Added
+- **get.html**, the download page: the Android app (APK), installing from Chrome, Edge or Safari
+  (with a real Install button where the browser offers one), iPhone and iPad, playing in the
+  browser, TVs, and a class of tablets — the best one for the visitor's device marked — with a
+  side-by-side comparison and answers about safety, "unknown apps" and moving progress. Linked
+  from the welcome page, the grown-ups panel and the sitemap.
+- **The Android app as a download**: `npm run android:apk` builds the release APK and signs it
+  with the upload key (`apksigner` asks for the password; it is never written down), and prints
+  the SHA-256 shown on the download page and the fingerprint `.well-known/assetlinks.json` lists.
+- `site.css`, shared by the welcome and download pages.
+
+### Changed
+- Android app 2.1.0 (version code 2): long-press shortcuts are now Today's adventure, Journey,
+  Letters and বাংলা, the same as the installed web app's (Journey replaces Play in both).
+- The welcome page's second button is now "Get the app".
+
+### Fixed
+- On an iPad on its side (and any screen shorter than its letters), the speak buttons sat below the
+  screen and couldn't be reached: the screens' slide-in left a transform behind, which made each
+  screen the box the "fixed" bar was placed in. Screens now fade in without moving.
+- The welcome page scrolled sideways on 320-point phones (the footer links now wrap).
+- CI's web job has 40 minutes, enough for four WebKit devices and Chromium.
+
 ## 2.0.0 — 2026-12-15
 
 **Endless play.** WeKids now has a Journey that never runs out, animal friends to find, seven

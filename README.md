@@ -167,8 +167,8 @@ If content changes on purpose, refresh the snapshot with
 ## Installable app (PWA)
 
 - **Manifest** — name, icons in every size Chrome, Edge, Android and desktop installers pick from
-  (plus maskable and monochrome), screenshots for the install sheet, shortcuts (Play, Letters,
-  বাংলা) and `launch_handler`, so opening WeKids again focuses the window that is already open.
+  (plus maskable and monochrome), screenshots for the install sheet, shortcuts (Today's adventure, Journey,
+  Letters, বাংলা) and `launch_handler`, so opening WeKids again focuses the window that is already open.
 - **Service worker** (`app/src/sw.ts`) — precaches the page, script, styles, fonts, icons and the
   two grown-up pages, so the app opens with no signal. Photographs and recordings are cached as they
   are used, and **Grown-ups → Download the photos and sounds** fetches the rest on purpose, with a
@@ -178,21 +178,30 @@ If content changes on purpose, refresh the snapshot with
   left open for hours checks for a new release when it comes back into view, at most once an hour.
 - **Install** — Chrome, Edge and Android offer it themselves; Grown-ups → Add to home screen
   triggers the same prompt. On iPhone and iPad it is Share → Add to Home Screen.
+  [`get.html`](https://wekids.wefik.world/get.html) lists every way — the Android app, installing
+  from the browser, iPhone and iPad, the browser, TVs — and marks the one for the visitor's device.
 
 ## Android app
 
-`android/` is a Trusted Web Activity generated with Bubblewrap: the Play Store app is the website,
-full screen, verified by Digital Asset Links. Package `com.wefik.wekids`. Building, signing, the
-asset-links file and the Play Store steps are in [android/README.md](android/README.md).
+`android/` is a Trusted Web Activity generated with Bubblewrap: the Android app is the website,
+full screen, verified by Digital Asset Links. Package `com.wefik.wekids`. It is a direct download
+from `get.html` (a GitHub release) and can go on Google Play. Building, signing, the asset-links
+file, publishing a download and the Play Store steps are in [android/README.md](android/README.md).
 
 ```bash
 npm run android:build    # debug APK and release bundle (needs the Android SDK and JDK 17+)
+npm run android:apk      # the signed release APK for the download page
 ```
 
 ## Deploying
 
-The site is the static `dist/` folder on Cloudflare Workers static assets, at
-`wekids.wefik.world` (`wrangler.jsonc`). Wrangler runs the build itself before uploading.
+Every push to `main` deploys: Vercel's Git integration builds the site with `vercel.json`
+(`npm --prefix app ci`, `npm --prefix app run build`, serving `dist/` with the same headers as
+`_headers`). The custom domain needs, once: `wekids.wefik.world` added under the Vercel project's
+Domains, and the CNAME record Vercel shows for `wekids` added where `wefik.world`'s DNS is kept.
+
+Cloudflare Workers static assets is set up as well (`wrangler.jsonc`), for a move there; Wrangler
+runs the build itself before uploading.
 
 ```bash
 npx wrangler login

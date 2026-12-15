@@ -19,65 +19,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"WeKids","url":"https://wekids.wefik.world/","applicationCategory":"EducationalApplication","operatingSystem":"Web, Android, iOS, Windows, macOS, ChromeOS","inLanguage":["en","bn","es","fr","ar"],"audience":{"@type":"PeopleAudience","suggestedMinAge":3,"suggestedMaxAge":9},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"WEFIK","url":"https://wefik.world"},"image":"https://wekids.wefik.world/og.png?v=1"}
 </script>
-<style>
-  :root { --ink: #21252C; --soft: #5A6472; --m3: #34A05B; --m4: #2E6BD4; --bg: #F4F7FA; }
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body { margin: 0; color: var(--ink); background: var(--bg); font: 17px/1.55 ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", Roboto, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-  a { color: var(--m4); }
-  img { max-width: 100%; height: auto; }
-  .wrap { width: min(1120px, 100% - 40px); margin: 0 auto; }
-  .emo { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
-  header { position: sticky; top: 0; z-index: 5; background: rgba(244, 247, 250, 0.92); backdrop-filter: blur(8px); border-bottom: 1px solid rgba(33, 37, 44, 0.08); }
-  .bar { display: flex; align-items: center; gap: 16px; min-height: 64px; }
-  .brand { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 800; text-decoration: none; color: var(--m4); }
-  .brand b { color: var(--ink); }
-  .brand svg { width: 38px; height: 38px; }
-  nav { display: flex; gap: 18px; margin-left: auto; }
-  nav a { color: var(--soft); font-weight: 700; text-decoration: none; }
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 12px 22px; border-radius: 16px; font-weight: 800; text-decoration: none; color: #fff; background: linear-gradient(180deg, #46B972, var(--m3)); box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 4px 0 #24743F, 0 10px 18px rgba(33,37,44,.16); }
-  .btn--ghost { color: var(--m4); background: #fff; box-shadow: inset 0 0 0 2px rgba(46,107,212,.25); }
-  .hero { display: grid; grid-template-columns: 1.1fr 0.9fr; align-items: center; gap: 40px; padding: 56px 0 40px; }
-  .hero h1 { margin: 0 0 14px; font-size: clamp(36px, 6vw, 62px); line-height: 1.05; letter-spacing: -0.02em; }
-  .hero h1 span { color: var(--m3); }
-  .lede { margin: 0 0 24px; font-size: clamp(18px, 2.2vw, 21px); color: var(--soft); }
-  .ctas { display: flex; flex-wrap: wrap; gap: 12px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; padding: 0; list-style: none; }
-  .chips li { padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 700; background: #fff; box-shadow: inset 0 0 0 1px rgba(33,37,44,.1); }
-  .phones { display: flex; justify-content: center; gap: 16px; }
-  .phone { width: min(46%, 250px); border-radius: 28px; border: 8px solid #21252C; box-shadow: 0 24px 50px rgba(33,37,44,.25); }
-  .phone + .phone { margin-top: 48px; }
-  section { padding: 56px 0; }
-  h2 { margin: 0 0 10px; font-size: clamp(28px, 4vw, 40px); line-height: 1.15; }
-  .sub { margin: 0 0 28px; max-width: 720px; color: var(--soft); font-size: 18px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 16px; }
-  .card { padding: 22px; border-radius: 24px; background: #fff; box-shadow: 0 6px 18px rgba(33,37,44,.07), inset 0 0 0 1px rgba(33,37,44,.06); }
-  .card .emo { display: block; font-size: 38px; line-height: 1; margin-bottom: 10px; }
-  .card h3 { margin: 0 0 6px; font-size: 20px; }
-  .card p { margin: 0; color: var(--soft); font-size: 16px; }
-  .band { background: #fff; }
-  .band .card { background: var(--bg); }
-  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
-  .ticks { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
-  .ticks li { position: relative; padding-left: 34px; }
-  .ticks li::before { content: "✓"; position: absolute; left: 0; top: 1px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 14px; font-weight: 800; color: #fff; background: var(--m3); }
-  .wide-shot { border-radius: 20px; box-shadow: 0 18px 40px rgba(33,37,44,.18); }
-  .price { max-width: 560px; margin: 0 auto; padding: 32px; border-radius: 28px; text-align: center; background: linear-gradient(180deg, #FFF8E6, #FFEFC6); box-shadow: inset 0 0 0 1px rgba(200,140,20,.2); }
-  .price .big { font-size: 56px; font-weight: 800; line-height: 1; }
-  details { padding: 16px 20px; margin-bottom: 10px; border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 1px rgba(33,37,44,.08); }
-  summary { cursor: pointer; font-weight: 800; min-height: 28px; }
-  details p { margin: 10px 0 0; color: var(--soft); }
-  footer { padding: 32px 0 48px; color: var(--soft); font-size: 15px; }
-  footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
-  footer nav { display: flex; }
-  @media (max-width: 860px) {
-    .hero, .split { grid-template-columns: 1fr; }
-    .hero { padding-top: 32px; }
-    header nav { display: none; }
-    .bar .btn { margin-left: auto; min-height: 44px; padding: 10px 16px; }
-  }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-</style>
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
 <header>
@@ -86,7 +28,7 @@
       <svg viewBox="40 48 432 412" aria-hidden="true"><g transform="rotate(-7 194 202)"><rect x="56" y="64" width="276" height="276" rx="62" fill="#2E6BD4"/><path d="M108 142 L148 268 L194 178 L240 268 L280 142" fill="none" stroke="#fff" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(9 375 357)"><rect x="300" y="282" width="150" height="150" rx="36" fill="#F2A122"/><path d="M375 314 L386.8 342.8 L417.8 345.1 L394 365.2 L401.5 395.4 L375 379 L348.5 395.4 L356 365.2 L332.2 345.1 L363.2 342.8 Z" fill="#fff"/></g></svg>
       <span>We<b>Kids</b></span>
     </a>
-    <nav aria-label="On this page"><a href="#games">Games</a><a href="#parents">Parents</a><a href="#schools">Schools</a><a href="#install">Install</a></nav>
+    <nav aria-label="On this page"><a href="#games">Games</a><a href="#parents">Parents</a><a href="#schools">Schools</a><a href="get.html">Get the app</a></nav>
     <a class="btn" href="./">Open WeKids</a>
   </div>
 </header>
@@ -98,7 +40,7 @@
       <p class="lede">Maths, reading, science, puzzles, stories, art and music for ages 3 to 9 — an endless Journey of games that adjusts to each child, so learning never runs out and never gets boring.</p>
       <div class="ctas">
         <a class="btn" href="./"><span class="emo" aria-hidden="true">🌱</span> Start learning — free</a>
-        <a class="btn btn--ghost" href="#schools">For schools</a>
+        <a class="btn btn--ghost" href="get.html"><span class="emo" aria-hidden="true">📲</span> Get the app</a>
       </div>
       <ul class="chips" aria-label="At a glance">
         <li>Ages 3–9</li><li>English · বাংলা · Español · Français · العربية</li><li>No ads</li><li>No accounts</li><li>Works offline</li>
@@ -163,9 +105,9 @@
   <section id="install" class="band">
     <div class="wrap">
       <h2>On every device</h2>
-      <p class="sub">WeKids runs in any modern browser and installs like an app — with its own icon, full screen, and working offline.</p>
+      <p class="sub">WeKids runs in any modern browser and installs like an app — with its own icon, full screen, and working offline. <a href="get.html">Every way to get it →</a></p>
       <div class="grid">
-        <div class="card"><span class="emo" aria-hidden="true">🤖</span><h3>Android phones and tablets</h3><p>Open WeKids in Chrome and tap <b>Install</b>, or choose <b>Add to Home screen</b> from the menu.</p></div>
+        <div class="card"><span class="emo" aria-hidden="true">🤖</span><h3>Android phones and tablets</h3><p>Download the <a href="get.html#opt-android">WeKids app</a>, or open WeKids in Chrome and tap <b>Install</b>.</p></div>
         <div class="card"><span class="emo" aria-hidden="true">🍎</span><h3>iPhone and iPad</h3><p>Open WeKids in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</p></div>
         <div class="card"><span class="emo" aria-hidden="true">💻</span><h3>Computers</h3><p>In Chrome or Edge, click the install icon in the address bar. On a Mac in Safari, choose <b>File → Add to Dock</b>.</p></div>
         <div class="card"><span class="emo" aria-hidden="true">📺</span><h3>Big screens</h3><p>Works on large monitors and smart-TV browsers, and with a TV remote's arrow keys.</p></div>
@@ -198,7 +140,7 @@
 <footer>
   <div class="wrap">
     <span><b>WeKids</b> · A WEFIK product</span>
-    <nav aria-label="More"><a href="./">Open the app</a>&nbsp;·&nbsp;<a href="privacy.html">Privacy</a>&nbsp;·&nbsp;<a href="credits.html">Credits</a></nav>
+    <nav aria-label="More"><a href="./">Open the app</a>&nbsp;·&nbsp;<a href="get.html">Get the app</a>&nbsp;·&nbsp;<a href="privacy.html">Privacy</a>&nbsp;·&nbsp;<a href="credits.html">Credits</a></nav>
   </div>
 </footer>
 </body>

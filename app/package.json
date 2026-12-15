@@ -1,7 +1,7 @@
 {
   "name": "wekids-build",
   "private": true,
-  "version": "2.0.0",
+  "version": "2.1.0",
   "type": "module",
   "description": "Build tooling for WeKids (A WEFIK product): Vite bundles the page in the repo root into ../dist with its service worker.",
   "scripts": {

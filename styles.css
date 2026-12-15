@@ -2190,8 +2190,10 @@ button {
 
 /* ---------- Every screen arrives, it doesn't blink in ------------ */
 
-.screen:not(.is-hidden) { animation: screen-in 0.28s ease both; }
-@keyframes screen-in { from { opacity: 0; transform: translateY(8px); } }
+/* A fade only: any transform on a screen, even mid-animation, makes it the
+   box its fixed speak bar sits in, and pushes the bar off a short screen. */
+.screen:not(.is-hidden) { animation: screen-in 0.28s ease backwards; }
+@keyframes screen-in { from { opacity: 0; } }
 
 /* ---------- Home ------------------------------------------------ */
 

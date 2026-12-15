@@ -1,1 +1,14 @@
-[]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.wefik.wekids",
+      "sha256_cert_fingerprints": [
+        "0A:C4:41:6F:69:75:43:36:56:8B:91:6A:FD:A8:8C:47:40:4D:CB:9A:E5:4C:88:CD:81:93:2D:CC:6C:38:10:66"
+      ]
+    }
+  }
+]

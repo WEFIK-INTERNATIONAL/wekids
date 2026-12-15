@@ -1,6 +1,7 @@
 # Build output and local machine state
 .gradle/
 build/
+dist/
 app/build/
 local.properties
 *.apk
