@@ -2,7 +2,7 @@
   "id": "/",
   "name": "WeKids — Letters, Numbers & First Words",
   "short_name": "WeKids",
-  "description": "Letters, numbers and first words for ages 3–6, in English, বাংলা, Español, Français and العربية. Real photographs and real voices, no ads, no accounts, and it works offline. A WEFIK product.",
+  "description": "A learning garden for ages 3–9: first words in English, বাংলা, Español, Français and العربية, plus maths, reading, science, puzzles, stories, drawing and music. No ads, no accounts, and it works offline. A WEFIK product.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "/",
@@ -40,6 +40,8 @@
       "form_factor": "wide", "label": "Tap a letter to hear it, in five languages" }
   ],
   "shortcuts": [
+    { "name": "Today’s adventure", "short_name": "Adventure", "url": "/?screen=today",
+      "icons": [{ "src": "icons/wekids-96.png", "sizes": "96x96", "type": "image/png" }] },
     { "name": "Play", "short_name": "Play", "url": "/?screen=play",
       "icons": [{ "src": "icons/wekids-96.png", "sizes": "96x96", "type": "image/png" }] },
     { "name": "Letters", "short_name": "Letters", "url": "/?screen=letters",

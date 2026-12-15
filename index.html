@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#F4F7FA">
 <meta name="color-scheme" content="light">
-<meta name="description" content="WeKids teaches letters, numbers and first words to children aged 3–6, in English, বাংলা, Español, Français and العربية — with real photographs and real voices, no ads, no accounts, and it works offline. A WEFIK product.">
+<meta name="description" content="WeKids is a learning garden for children aged 3–9: first words in English, বাংলা, Español, Français and العربية, plus maths, reading, science, puzzles, stories, drawing and music, a short daily adventure that ends off the screen, and a progress report for grown-ups. No ads, no accounts, and it works offline. A WEFIK product.">
 <meta name="author" content="WEFIK">
 <title>WeKids — Letters, Numbers &amp; First Words</title>
 <link rel="canonical" href="https://wekids.wefik.world/">
@@ -37,7 +37,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="WeKids">
 <meta property="og:title" content="WeKids — Letters, Numbers &amp; First Words">
-<meta property="og:description" content="Letters, numbers and first words for ages 3–6, in five languages. Real photographs, real voices, no ads, no accounts. A WEFIK product.">
+<meta property="og:description" content="A learning garden for ages 3–9: first words in five languages, maths, reading, science, stories, art and music, with a daily adventure that ends off the screen. No ads, no accounts. A WEFIK product.">
 <meta property="og:url" content="https://wekids.wefik.world/">
 <meta property="og:image" content="https://wekids.wefik.world/og.png?v=1">
 <meta property="og:image:type" content="image/png">
@@ -51,13 +51,13 @@
 <meta property="og:locale:alternate" content="ar_SA">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="WeKids — Letters, Numbers &amp; First Words">
-<meta name="twitter:description" content="Letters, numbers and first words for ages 3–6, in five languages. Real photographs, real voices, no ads, no accounts. A WEFIK product.">
+<meta name="twitter:description" content="A learning garden for ages 3–9: first words in five languages, maths, reading, science, stories, art and music, with a daily adventure that ends off the screen. No ads, no accounts. A WEFIK product.">
 <meta name="twitter:image" content="https://wekids.wefik.world/og.png?v=1">
 <meta name="twitter:image:alt" content="The WeKids logo beside four fridge magnets — a red A, a green অ, a purple Ñ and a photograph of a lion — with the languages English, বাংলা, Español, Français and العربية, and the address wekids.wefik.world.">
 <!-- What search engines show as an app result. A data block, not a
      script: the Content-Security-Policy never runs it. -->
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"WeKids","url":"https://wekids.wefik.world/","applicationCategory":"EducationalApplication","operatingSystem":"Web, Android","inLanguage":["en","bn","es","fr","ar"],"audience":{"@type":"PeopleAudience","suggestedMinAge":3,"suggestedMaxAge":6},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"WEFIK"},"image":"https://wekids.wefik.world/og.png?v=1"}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"WeKids","url":"https://wekids.wefik.world/","applicationCategory":"EducationalApplication","operatingSystem":"Web, Android","inLanguage":["en","bn","es","fr","ar"],"audience":{"@type":"PeopleAudience","suggestedMinAge":3,"suggestedMaxAge":9},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"WEFIK"},"image":"https://wekids.wefik.world/og.png?v=1"}
 </script>
 
 <!-- Opened straight off the disk, the page takes its fonts from Google
@@ -137,7 +137,35 @@
     <!-- The home menu. One big card per module; a card opens it, and
          the back button in the rail comes back here. -->
     <section class="screen screen--home" id="screen-home" aria-label="Home">
-      <div class="home-grid">
+      <!-- Pip, the week's suns and today's adventure. Pip speaks only
+           when tapped: nothing on the board makes a sound before the
+           first touch. -->
+      <div class="hero">
+        <button class="hero-pip" id="heroPip" aria-label="Pip. Tap for a fun fact"></button>
+        <div class="hero-say">
+          <p class="bubble" id="heroBubble">Hi! I’m Pip.</p>
+          <div class="week" id="heroWeek"></div>
+        </div>
+        <button class="adv-btn" id="advBtn">
+          <span class="adv-mark" aria-hidden="true">🗺️</span>
+          <span class="adv-text"><span id="advLabel">Today’s adventure</span><span class="adv-steps" id="advSteps" aria-hidden="true"></span></span>
+        </button>
+      </div>
+
+      <h2 class="home-sec home-sec--learn">Learn &amp; play</h2>
+      <div class="home-grid home-grid--topics home-learn">
+        <button class="home-card" data-screen="maths" style="--c: var(--m2)"><span class="home-mark home-mark--emoji" aria-hidden="true">🔢</span><span class="home-label">Maths</span></button>
+        <button class="home-card" data-screen="reading" style="--c: var(--m1)"><span class="home-mark home-mark--emoji" aria-hidden="true">📖</span><span class="home-label">Reading</span></button>
+        <button class="home-card" data-screen="science" style="--c: var(--m3)"><span class="home-mark home-mark--emoji" aria-hidden="true">🔬</span><span class="home-label">Science</span></button>
+        <button class="home-card" data-screen="puzzles" style="--c: var(--m4)"><span class="home-mark home-mark--emoji" aria-hidden="true">🧩</span><span class="home-label">Puzzles</span></button>
+        <button class="home-card" data-screen="stories" style="--c: var(--m5)"><span class="home-mark home-mark--emoji" aria-hidden="true">📚</span><span class="home-label">Stories</span></button>
+        <button class="home-card" data-screen="create" style="--c: var(--m6)"><span class="home-mark home-mark--emoji" aria-hidden="true">🎨</span><span class="home-label">Create</span></button>
+        <button class="home-card" data-screen="music" style="--c: var(--m1)"><span class="home-mark home-mark--emoji" aria-hidden="true">🎵</span><span class="home-label">Music</span></button>
+        <button class="home-card" data-screen="calm" style="--c: var(--m3)"><span class="home-mark home-mark--emoji" aria-hidden="true">🫧</span><span class="home-label">Calm &amp; move</span></button>
+      </div>
+
+      <h2 class="home-sec home-sec--words">First words</h2>
+      <div class="home-grid home-words">
         <button class="home-card" data-screen="letters" style="--c: var(--m1)"><span class="home-mark" aria-hidden="true">Aa</span><span class="home-label">Letters</span></button>
         <button class="home-card" data-screen="numbers" style="--c: var(--m2)"><span class="home-mark" aria-hidden="true">123</span><span class="home-label">Numbers</span></button>
         <button class="home-card" data-screen="pictures" style="--c: var(--m3)"><span class="home-mark home-mark--emoji" aria-hidden="true">🍎</span><span class="home-label">Pictures</span></button>
@@ -150,7 +178,29 @@
         <button class="home-card" data-screen="where" style="--c: var(--m1)"><span class="home-mark home-mark--emoji" aria-hidden="true">📦</span><span class="home-label">Where?</span></button>
         <button class="home-card home-card--wide" data-screen="play" style="--c: var(--m2)"><span class="home-mark" aria-hidden="true">★</span><span class="home-label">Play</span></button>
       </div>
+
+      <h2 class="home-sec">My things</h2>
+      <div class="home-grid home-grid--mine">
+        <button class="home-card" data-screen="garden" style="--c: var(--m3)"><span class="home-mark home-mark--emoji" aria-hidden="true">🌻</span><span class="home-label">My garden</span></button>
+        <button class="home-card" data-screen="stickers" style="--c: var(--m5)"><span class="home-mark home-mark--emoji" aria-hidden="true">🏅</span><span class="home-label">Stickers</span></button>
+        <button class="home-card" data-screen="explore" style="--c: var(--m4)"><span class="home-mark home-mark--emoji" aria-hidden="true">🧭</span><span class="home-label">Quests</span></button>
+      </div>
     </section>
+
+    <!-- Built by app.js when first shown: a list of activities, then
+         the activity itself. -->
+    <section class="screen topic is-hidden" id="screen-maths" aria-label="Maths"></section>
+    <section class="screen topic is-hidden" id="screen-reading" aria-label="Reading"></section>
+    <section class="screen topic is-hidden" id="screen-science" aria-label="Science"></section>
+    <section class="screen topic is-hidden" id="screen-puzzles" aria-label="Puzzles"></section>
+    <section class="screen topic is-hidden" id="screen-stories" aria-label="Stories"></section>
+    <section class="screen topic is-hidden" id="screen-create" aria-label="Create"></section>
+    <section class="screen topic is-hidden" id="screen-music" aria-label="Music"></section>
+    <section class="screen topic is-hidden" id="screen-calm" aria-label="Calm and move"></section>
+    <section class="screen is-hidden" id="screen-today" aria-label="Today’s adventure"></section>
+    <section class="screen is-hidden" id="screen-explore" aria-label="Quests"></section>
+    <section class="screen is-hidden" id="screen-garden" aria-label="My garden"></section>
+    <section class="screen is-hidden" id="screen-stickers" aria-label="Stickers"></section>
 
     <section class="screen is-hidden" id="screen-letters" aria-label="Letters">
       <!-- Filled in by app.js from the languages switched on, and
@@ -305,6 +355,42 @@
   </div>
 </div>
 
+<!-- The day's play time is up. Pip goes to sleep; only a held press
+     — a grown-up's — carries on. -->
+<div class="overlay is-hidden" id="restWrap">
+  <div class="overlay-scrim"></div>
+  <div class="panel panel--rest" role="dialog" aria-modal="true" aria-labelledby="restTitle">
+    <div class="rest-sky" aria-hidden="true"><span class="rest-moon">🌙</span><span class="rest-pip" id="restPip"></span></div>
+    <h2 class="panel-title" id="restTitle">Time for a rest!</h2>
+    <p class="panel-note" id="restNote">You played and learned so much today. See you tomorrow!</p>
+    <button class="soft-btn hold-btn" id="restMore">Grown-ups: hold for 10 more minutes</button>
+  </div>
+</div>
+
+<!-- Who is playing, when there is more than one child on this device.
+     Asked once each time the board is opened; no way past but a card. -->
+<div class="overlay is-hidden" id="whoWrap">
+  <div class="overlay-scrim"></div>
+  <div class="panel panel--who" role="dialog" aria-modal="true" aria-labelledby="whoTitle">
+    <h2 class="panel-title" id="whoTitle">Who is playing?</h2>
+    <div class="who-grid" id="whoList"></div>
+  </div>
+</div>
+
+<!-- Every fifteen minutes, between games: stand up and move. -->
+<div class="overlay is-hidden" id="wiggleWrap">
+  <div class="overlay-scrim"></div>
+  <div class="panel panel--wiggle" role="dialog" aria-modal="true" aria-labelledby="wiggleTitle">
+    <span class="wiggle-pip" id="wigglePip"></span>
+    <h2 class="panel-title" id="wiggleTitle">Wiggle break!</h2>
+    <div id="wiggleMove"></div>
+    <button class="big-btn is-hidden" id="wiggleDone">I did it! ★</button>
+  </div>
+</div>
+
+<!-- Filled in and printed by the grown-ups panel. Hidden on screen. -->
+<div class="report" id="report" aria-hidden="true"></div>
+
 <!-- Which languages, asked once, before anything else. No scrim to
      tap away and no close button: the button below is the way out, and
      it works without anything being touched. -->
@@ -318,6 +404,9 @@
       Pictures, colours, shapes and Play are in English.
     </p>
     <div class="lang-list" id="langList"></div>
+    <h3 class="panel-sub">How old is your child?</h3>
+    <div class="segmented segmented--age" role="group" aria-label="Age"></div>
+    <p class="panel-note age-note"></p>
     <p class="panel-note">
       A grown-up can change this later under ⚙.
     </p>
@@ -330,6 +419,45 @@
   <div class="overlay-scrim" id="parentScrim"></div>
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="parentTitle">
     <h2 class="panel-title" id="parentTitle">Grown-ups</h2>
+    <!-- The last seven days, the garden and what to practise. Built by
+         app.js from what is saved on this device. -->
+    <div id="weekReport"></div>
+
+    <!-- Several children on one device. Each keeps their own stars,
+         garden, age and time limit; changing child reloads the board. -->
+    <h3 class="panel-sub">Children</h3>
+    <div class="kids" id="kidList"></div>
+    <button class="soft-btn" id="kidAdd">+ Add a child</button>
+    <p class="panel-note">
+      Each child has their own stars, garden, stickers, age and play time.
+      With more than one, WeKids asks who is playing each time it opens.
+    </p>
+
+    <h3 class="panel-sub">This child</h3>
+    <div class="segmented segmented--age" role="group" aria-label="Age"></div>
+    <p class="panel-note age-note"></p>
+    <label class="voice-row voice-row--select">
+      <span>Daily play time</span>
+      <select id="limitSelect">
+        <option value="0">No limit</option>
+        <option value="15">15 minutes</option>
+        <option value="20">20 minutes</option>
+        <option value="30">30 minutes</option>
+        <option value="45">45 minutes</option>
+        <option value="60">1 hour</option>
+      </select>
+    </label>
+    <p class="panel-note">
+      When the time is up, Pip finishes the game in hand, then goes to
+      sleep. Hold the button on that screen for ten more minutes.
+    </p>
+    <label class="voice-row">
+      <input type="checkbox" id="wiggleToggle">
+      <span>A wiggle break every 15 minutes</span>
+    </label>
+    <button class="soft-btn" id="printBtn"><span aria-hidden="true">🖨</span> Print a progress report</button>
+
+    <h3 class="panel-sub">Explored so far</h3>
     <!-- One row per thing to explore, built by app.js — which rows
          there are depends on which languages are switched on. -->
     <dl class="stats" id="stats"></dl>

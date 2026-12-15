@@ -57,7 +57,9 @@ function recordSound() {
 }
 
 const SCREENS = ['letters', 'numbers', 'pictures', 'colors', 'shapes', 'body',
-  'actions', 'feelings', 'opposites', 'where', 'play'];
+  'actions', 'feelings', 'opposites', 'where', 'play',
+  'maths', 'reading', 'science', 'puzzles', 'stories', 'create', 'music', 'calm',
+  'garden', 'stickers', 'explore'];
 
 /* Back up to the home menu, then open a module from its card. */
 async function openScreen(page, screen) {
@@ -82,6 +84,14 @@ async function eachPlace(page, check) {
   await page.tap('.game-card[data-set="letters"]');
   await page.waitForTimeout(250);
   await check('letters game');
+  /* A running game of each kind the subjects use. */
+  for (const [screen, act] of [['maths', 'more'], ['reading', 'abc'], ['puzzles', 'memory'], ['stories', 'story-seed'],
+    ['create', 'draw'], ['music', 'songs'], ['calm', 'breathe']]) {
+    await openScreen(page, screen);
+    await page.tap(`.act-card[data-act="${act}"]`);
+    await page.waitForTimeout(250);
+    await check(`${act} game`);
+  }
 }
 
 test.describe('iOS Safari', () => {

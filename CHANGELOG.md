@@ -2,6 +2,63 @@
 
 All notable changes to WeKids. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.1.0 — 2026-12-15
+
+**The learning garden.** WeKids grows from a first-words board for ages 3–6 into a learning
+garden for ages 3–9. Everything from 1.0 is still here, unchanged, under *First words*.
+
+### Added
+- **Pip**, the star from the WeKids logo with a face: greets the child, shares fun facts when
+  tapped, cheers at the end of a game, and goes to sleep when the day's time is up. Drawn in SVG,
+  five moods, no new files.
+- **Today's adventure**: three stops on a path — a warm-up picked from what needs practice,
+  something new, and a quest to do off the screen with a grown-up — then a prize and five bonus
+  stars. A sun lands on the week for every day played; a missed day takes nothing away.
+- **Eight subjects** with **41 activities** of eleven kinds at three ages (3–4, 5–6, 7–9):
+  Maths (counting, more or fewer, adding, taking away, missing numbers, number line, telling the
+  time, times tables, fractions); Reading (first sounds, rhymes, ABC order, spelling, read and
+  find, missing letter); Science (weather, animal homes, float or sink, alive or not, everyday and
+  sometimes food, fact finder); Puzzles (patterns, odd one out, pairs, what comes first);
+  Stories (seven animated explanations, each ending with a question); Create (drawing with a
+  rainbow brush and stickers, story dice, big ideas); Music (xylophone, four songs to learn,
+  Copy Pip); Calm & move (breathing, a feelings check-in, wiggles).
+- **Adaptive difficulty**: every game steps up after a set that was 85 % right first time and
+  down after one under 50 %.
+- **My garden**: seven beds, one per early-years area of learning, that grow from seed to full
+  bloom with what the child does — and never wilt.
+- **Sticker book**: 27 stickers, each saying what it was for or how to earn it.
+- **Quests**: 33 real-world things to do with a grown-up.
+- **Grown-ups**: the week (days and minutes), the garden, "doing well" and "ready to practise",
+  the child's age, a daily play-time limit (Pip finishes the game in hand, then sleeps; a held
+  press gives ten more minutes), wiggle breaks every 15 minutes, and a printable progress report
+  in the EYFS areas of learning.
+- **Children**: several children on one device, for siblings or a classroom tablet. Each has
+  their own stars, garden, stickers, adventure, age and play-time limit; with more than one,
+  WeKids opens on "Who is playing?" (big cards with an animal on), Pip greets the child by name,
+  and the week and the printed report say whose they are. Added, renamed and deleted under ⚙. The
+  first child keeps the original storage keys, so an existing board loses nothing.
+- First-run picker asks the child's age alongside the languages, already answered.
+- New sounds, all synthesised: sticker sparkle, garden growth, xylophone bells, flips, sleepy
+  tune. Screens and cards now arrive with a short, calm animation; everything respects
+  reduced motion.
+- A *Today's adventure* app shortcut.
+- `tests/e2e/learn.spec.js`: 12 end-to-end tests for the learning garden, and
+  `tests/e2e/profiles.spec.js`: 5 for children; the iOS layout sweep
+  now covers every new screen and a running game of each kind.
+
+### Changed
+- Home: Pip and the adventure at the top, then *Learn & play*, *First words* and *My things* —
+  first words first for the youngest, subjects first for older children.
+- Stars also mark the day as played and can earn stickers; the original Play games water the
+  garden too.
+- Reset also clears the garden, stickers and play time, keeping the age, the limit and drawings.
+- Privacy policy covers the new on-device data (age range, play time, game results, drawings,
+  children's names).
+- Descriptions and structured data now say ages 3–9.
+
+### Fixed
+- README: leftover merge-conflict markers from the 1.0.0 release.
+
 ## 1.0.0 — 2026-12-14
 
 The first release as **WeKids — A WEFIK Product**, at https://wekids.wefik.world. WeKids grows

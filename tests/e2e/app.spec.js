@@ -38,7 +38,9 @@ test.describe('WeKids', () => {
     await dismissLanguageDialog(page);
     await expect(page.locator('.board')).toBeVisible();
     await expect(page.locator('#screen-home')).toBeVisible();
-    await expect(page.locator('.home-card')).toHaveCount(11);
+    /* Ten first-word modules and Play, eight subjects, and the
+       garden, the stickers and the quests. */
+    await expect(page.locator('.home-card')).toHaveCount(22);
     await expect(page.locator('#backBtn')).not.toBeVisible();
     expect(consoleErrors).toHaveLength(0);
   });

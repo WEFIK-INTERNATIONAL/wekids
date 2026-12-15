@@ -1257,7 +1257,36 @@ function askOf(item) {
 
 /* ---------- Saved progress ---------------------------------- */
 
-const STORE_KEY = 'wekids-v1';
+/* ---------- Who is playing ------------------------------------
+   One device, several children: siblings, or a classroom's tablet.
+   The first child is the board as it always was, so its progress stays
+   under the original keys and a board from before profiles loses
+   nothing; every other child's keys carry a suffix — `wekids-v1:p2`.
+   The child is chosen before anything else is read, and changing child
+   reloads the page, so nothing below ever has to know there is more
+   than one. */
+
+const PROFILES_KEY = 'wekids-profiles';
+const AVATARS = ['🦁', '🐼', '🦊', '🐸', '🐵', '🐰', '🐯', '🐨', '🦄', '🐙', '🐢', '🦉'];
+const MAX_PROFILES = 8;
+
+function loadProfiles() {
+  let raw = null;
+  try { raw = JSON.parse(localStorage.getItem(PROFILES_KEY) || 'null'); } catch { raw = null; }
+  const seen = new Set();
+  const list = (raw && Array.isArray(raw.list) ? raw.list : [])
+    .filter((p) => p && /^p\d+$/.test(p.id) && !seen.has(p.id) && seen.add(p.id))
+    .slice(0, MAX_PROFILES)
+    .map((p) => ({ id: p.id, name: String(p.name || '').slice(0, 20), emoji: AVATARS.includes(p.emoji) ? p.emoji : AVATARS[0] }));
+  if (!list.length) list.push({ id: 'p1', name: '', emoji: AVATARS[0] });
+  const active = list.some((p) => p.id === (raw && raw.active)) ? raw.active : list[0].id;
+  return { active, list };
+}
+
+const PROFILES = loadProfiles();
+const profileKey = (base, id = PROFILES.active) => (id === 'p1' ? base : `${base}:${id}`);
+
+const STORE_KEY = profileKey('wekids-v1');
 
 /* localStorage throws, rather than answering null, where a browser has
    site storage switched off. A setting that can't be read is its
@@ -1275,7 +1304,7 @@ function setPref(key, value) {
    had stars, ticks and languages keeps them. The old key goes only
    after the new one is written. */
 [
-  ['magnet-board-v1', STORE_KEY],
+  ['magnet-board-v1', 'wekids-v1'],
   ['kiddo-own-voice-button', 'wekids-own-voice'],
   ['kiddo-letter-mode', 'wekids-letter-mode'],
 ].forEach(([from, to]) => {
@@ -2829,7 +2858,19 @@ function nextRound() {
   speak(askOf(g.target));
 }
 
+/* The garden bed each Play game waters. */
+const PLAY_AREA = {
+  letters: 'words', numbers: 'maths', pictures: 'world', colors: 'art', shapes: 'maths', body: 'body',
+  sounds: 'world', actions: 'talk', feelings: 'heart', opposites: 'talk', where: 'talk', all: 'talk',
+};
+
 function finishGame() {
+  const set = state.game && state.game.set;
+  if (set && PLAY_AREA[set]) {
+    grow(PLAY_AREA[set], 6);
+    saveJourney();
+    checkStickers();
+  }
   cheerWrap.classList.remove('is-hidden');
   el('cheerSub').textContent = `${ROUNDS_PER_GAME} out of ${ROUNDS_PER_GAME}`;
   burst();
@@ -3511,6 +3552,7 @@ function addStar() {
   state.stars += 1;
   save();
   renderScore();
+  onStar();
 }
 
 function renderScore() {
@@ -3554,6 +3596,8 @@ function showScreen(name) {
     stopSound();
     if ('speechSynthesis' in window) speechSynthesis.cancel();
   }
+
+  onScreenShown(name);
 }
 
 /* ---------- Getting around ------------------------------------
@@ -3595,7 +3639,8 @@ function setGame(set) {
 
 function here() {
   const sub = state.screen === 'pictures' && !picsScreen.classList.contains('is-menu') ? state.picGroup
-    : state.screen === 'play' && state.game ? state.game.set : null;
+    : state.screen === 'play' && state.game ? state.game.set
+    : TOPICS[state.screen] && state.act ? state.act.def.id : null;
   return { screen: state.screen, sub };
 }
 
@@ -3605,6 +3650,7 @@ function applyNav(where) {
   if (screen !== state.screen) showScreen(screen);
   if (screen === 'pictures') setShelf(sub);
   if (screen === 'play') setGame(sub);
+  if (TOPICS[screen]) setActivity(screen, sub);
   backBtn.classList.toggle('is-hidden', screen === 'home');
 }
 
@@ -4258,6 +4304,7 @@ el('letterModeSwitch').addEventListener('click', (e) => {
 /* ---------- Grown-ups ---------------------------------------- */
 
 function openParent() {
+  renderGrownUpSettings();
   renderStats();
   renderLangList(el('parentLangList'));
   askOfflineCount();
@@ -4304,11 +4351,15 @@ el('parentClose').addEventListener('click', closeParent);
 el('parentScrim').addEventListener('click', closeParent);
 
 el('resetBtn').addEventListener('click', () => {
-  if (!confirm('Clear all stars and start over?')) return;
+  if (!confirm(resetQuestion())) return;
   state.stars = 0;
   state.seen.clear();
   save();
+  const keepSettings = { age: J.age, limit: J.limit, wiggle: J.wiggle };
+  Object.assign(J, journeyDefault(), keepSettings);
+  saveJourney();
   renderScore();
+  if (state.screen === 'home') renderHome();
   document.querySelectorAll('.magnet.is-known').forEach((m) => m.classList.remove('is-known'));
   closeParent();
 });
@@ -4648,6 +4699,8 @@ document.addEventListener('keydown', (e) => {
   if (!parentWrap.classList.contains('is-hidden')) return;
   if (!langWrap.classList.contains('is-hidden')) return;
   if (!cheerWrap.classList.contains('is-hidden')) return;
+  if (!restWrap.classList.contains('is-hidden') || !wiggleWrap.classList.contains('is-hidden')) return;
+  if (!whoWrap.classList.contains('is-hidden')) return;
 
   if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
     e.preventDefault();
@@ -4665,6 +4718,2942 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
   }
 });
+
+/* =============================================================
+   The learning garden
+   -------------------------------------------------------------
+   Everything above is the fridge door: tap a thing, hear its name.
+   Everything below makes it somewhere a child comes back to — Pip,
+   a garden that grows with what they learn and never wilts, a short
+   adventure each day that ends by sending them off the screen, games
+   in every subject at three ages, things to make, and a grown-up side
+   that shows the progress and sets a gentle limit. Why each of these
+   works the way it does: docs/DESIGN.md, "The learning garden".
+   ============================================================= */
+
+/* ---------- The journey: kept on this device, never sent -------
+   A second key rather than more fields in `wekids-v1`, because that
+   one's shape is an API the tests and every installed board depend
+   on. Reset clears both. */
+
+const JOURNEY_KEY = profileKey('wekids-journey');
+const DRAWINGS_KEY = profileKey('wekids-drawings');
+
+const AGES = [
+  { id: 'little', label: '3–4', name: 'Little ones', rounds: 5, choices: 3, base: 0 },
+  { id: 'explorer', label: '5–6', name: 'Explorers', rounds: 6, choices: 4, base: 2 },
+  { id: 'big', label: '7–9', name: 'Big kids', rounds: 8, choices: 4, base: 3 },
+];
+
+function dayKey(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function journeyDefault() {
+  return {
+    age: 'explorer', limit: 30, wiggle: true,
+    days: [], secs: {}, extra: {}, acts: {}, pts: {}, stickers: {},
+    stories: [], quests: 0, ideas: 0, drawings: 0, songs: 0, calm: 0, wiggles: 0,
+    perfect: 0, advDone: 0, adv: null,
+  };
+}
+
+/* Field by field, and only a value of the right type, so a save from a
+   later release or a half-written one can't leave a field the code
+   reads as an array holding a number. */
+function loadJourney() {
+  const j = journeyDefault();
+  let raw = null;
+  try { raw = JSON.parse(localStorage.getItem(JOURNEY_KEY) || 'null'); } catch { raw = null; }
+  if (raw && typeof raw === 'object') {
+    Object.entries(raw).forEach(([k, v]) => {
+      if (!(k in j)) return;
+      const d = j[k];
+      const ok = d === null ? (v === null || (typeof v === 'object' && !Array.isArray(v)))
+        : Array.isArray(d) ? Array.isArray(v)
+        : typeof v === typeof d && v !== null && !Array.isArray(v);
+      if (ok) j[k] = v;
+    });
+  }
+  if (!AGES.some((a) => a.id === j.age)) j.age = 'explorer';
+  return j;
+}
+
+const J = loadJourney();
+
+function saveJourney() {
+  const keep = Object.keys(J.secs).sort().slice(-21);
+  J.secs = Object.fromEntries(keep.map((k) => [k, J.secs[k]]));
+  const t = dayKey();
+  J.extra = J.extra[t] ? { [t]: J.extra[t] } : {};
+  J.days = J.days.slice(-400);
+  try { localStorage.setItem(JOURNEY_KEY, JSON.stringify(J)); } catch { /* forgets */ }
+}
+
+const ageIdx = () => Math.max(0, AGES.findIndex((a) => a.id === J.age));
+const age = () => AGES[ageIdx()];
+
+/* A day counts as sunny the moment the child does anything on it. Not
+   a streak: nothing is lost by missing one, see the design notes. */
+function touchDay() {
+  const t = dayKey();
+  if (J.days.includes(t)) return;
+  J.days.push(t);
+  saveJourney();
+}
+
+/* ---------- Little helpers ------------------------------------ */
+
+const rnd = (n) => Math.floor(Math.random() * n);
+const pick = (list) => list[rnd(list.length)];
+const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+const sample = (list, n) => shuffled(list).slice(0, n);
+const cap1 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+function mk(tag, cls, html) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html != null) e.innerHTML = html;
+  return e;
+}
+
+function wiggle(node) {
+  node.classList.remove('is-wrong');
+  void node.offsetWidth;
+  node.classList.add('is-wrong');
+  setTimeout(() => node.classList.remove('is-wrong'), 450);
+}
+
+/* ---------- More little sounds --------------------------------
+   All drawn by the same oscillator as the pops, so nothing new is
+   downloaded and the mute button silences every one of them. */
+
+function glide(f0, f1, dur, type = 'sine', vol = 0.1, delay = 0) {
+  const ac = ctx();
+  if (!ac) return;
+  const t0 = ac.currentTime + delay;
+  const osc = ac.createOscillator();
+  const gain = ac.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(f0, t0);
+  osc.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+  gain.gain.setValueAtTime(0.0001, t0);
+  gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.04);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(gain).connect(ac.destination);
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.05);
+}
+
+/* A xylophone bar: the note, and a quiet bright partial that dies away
+   fast, which is most of what makes a struck bar sound struck. */
+function bell(freq, delay = 0) {
+  tone(freq, 0.9, 'sine', 0.17, delay);
+  tone(freq * 4, 0.18, 'sine', 0.035, delay);
+  tone(freq * 2, 0.4, 'triangle', 0.03, delay);
+}
+
+sfx.sticker = () => [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.26, 'triangle', 0.1, i * 0.07));
+sfx.grow = () => glide(330, 990, 0.5, 'triangle', 0.08);
+sfx.sleepy = () => [523, 440, 349, 262].forEach((f, i) => tone(f, 0.5, 'sine', 0.09, i * 0.3));
+sfx.flip = () => tone(620, 0.05, 'triangle', 0.08);
+sfx.place = (i) => tone(523 * Math.pow(2, (i * 2) / 12), 0.16, 'triangle', 0.12);
+
+/* ---------- Pip ----------------------------------------------
+   The small amber tile in the logo carries a star: the child, and the
+   stars they earn. Pip is that star, given a face. Drawn here, not a
+   file, so it costs nothing and is sharp at any size; no gradients,
+   because a gradient referenced from a hidden copy of the drawing
+   doesn't paint in every browser. */
+
+const PIP_STAR = (() => {
+  const pts = [];
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const r = i % 2 ? 23 : 47;
+    pts.push(`${(60 + Math.cos(a) * r).toFixed(1)} ${(66 + Math.sin(a) * r).toFixed(1)}`);
+  }
+  return `M${pts.join(' L')} Z`;
+})();
+
+function pipSvg() {
+  return `<svg class="pip-svg" viewBox="0 0 120 126" aria-hidden="true" focusable="false">
+<ellipse class="pip-shadow" cx="60" cy="120" rx="27" ry="4" fill="#21252C" opacity=".14"/>
+<g class="pip-body">
+<path d="${PIP_STAR}" fill="#E8901A" stroke="#E8901A" stroke-width="15" stroke-linejoin="round"/>
+<path d="${PIP_STAR}" fill="#FFC23A" stroke="#FFC23A" stroke-width="9" stroke-linejoin="round" transform="translate(60 66) scale(.9) translate(-60 -66)"/>
+<ellipse cx="43" cy="42" rx="8" ry="4" fill="#fff" opacity=".6" transform="rotate(-35 43 42)"/>
+<g class="pip-eyes"><ellipse cx="49" cy="64" rx="5.4" ry="6.8" fill="#2A1E12"/><ellipse cx="71" cy="64" rx="5.4" ry="6.8" fill="#2A1E12"/><circle cx="50.9" cy="61.4" r="1.9" fill="#fff"/><circle cx="72.9" cy="61.4" r="1.9" fill="#fff"/></g>
+<g class="pip-shut" fill="none" stroke="#2A1E12" stroke-width="2.8" stroke-linecap="round"><path d="M43.5 65 Q49 69.5 54.5 65"/><path d="M65.5 65 Q71 69.5 76.5 65"/></g>
+<ellipse cx="39" cy="75" rx="5.6" ry="3.4" fill="#F0626B" opacity=".45"/><ellipse cx="81" cy="75" rx="5.6" ry="3.4" fill="#F0626B" opacity=".45"/>
+<path class="pip-smile" d="M52 76 Q60 84 68 76" fill="none" stroke="#2A1E12" stroke-width="2.8" stroke-linecap="round"/>
+<path class="pip-open" d="M51 75 Q60 89 69 75 Z" fill="#7A2E1E"/>
+</g>
+<g class="pip-zzz" fill="#5A6472" font-family="Baloo 2, sans-serif" font-weight="800"><text x="90" y="30" font-size="15">z</text><text x="101" y="17" font-size="11">z</text></g>
+</svg>`;
+}
+
+function makePip(mood = '') {
+  return mk('span', 'pip' + (mood ? ` pip--${mood}` : ''), pipSvg());
+}
+
+function pipMood(p, mood, ms = 0) {
+  if (!p) return;
+  p.className = 'pip' + (mood ? ` pip--${mood}` : '');
+  if (ms) setTimeout(() => { if (p.classList.contains(`pip--${mood}`)) p.className = 'pip'; }, ms);
+}
+
+/* ---------- The garden's seven beds ---------------------------
+   One per area of learning, and they are the seven areas of the
+   early-years framework schools in England report against (EYFS), so
+   the grown-up report reads in the words a teacher already uses. */
+
+const AREAS = [
+  { id: 'words', name: 'Reading & letters', eyfs: 'Literacy', petal: '#E24A3F', middle: '#FFD43B' },
+  { id: 'maths', name: 'Numbers & patterns', eyfs: 'Mathematics', petal: '#F2A122', middle: '#8A4B12' },
+  { id: 'world', name: 'Our world', eyfs: 'Understanding the world', petal: '#34A05B', middle: '#FFE680' },
+  { id: 'talk', name: 'Talking & stories', eyfs: 'Communication and language', petal: '#2E6BD4', middle: '#FFD43B' },
+  { id: 'art', name: 'Art & music', eyfs: 'Expressive arts and design', petal: '#8B4FCF', middle: '#FFD43B' },
+  { id: 'heart', name: 'Feelings & friends', eyfs: 'Personal, social and emotional development', petal: '#E2588F', middle: '#FFF3B0' },
+  { id: 'body', name: 'Body & moving', eyfs: 'Physical development', petal: '#12A0A0', middle: '#FFD43B' },
+];
+const AREA = Object.fromEntries(AREAS.map((a) => [a.id, a]));
+
+function grow(area, n = 1) {
+  J.pts[area] = (J.pts[area] || 0) + n;
+}
+
+/* The tiles a child has already met count too, at half weight — a
+   board that was full of ticks before the garden existed opens on a
+   garden that already shows it. */
+function seenPoints(area) {
+  const n = (list) => list.reduce((s, it) => s + (state.seen.has(it.id) ? 1 : 0), 0);
+  const per = (table) => LANG_CODES.reduce((s, c) => s + n(table[c]), 0);
+  switch (area) {
+    case 'words': return per(LETTERS_BY_LANG);
+    case 'maths': return per(NUMBERS_BY_LANG) + n(shapeItems);
+    case 'world': return n(pictureAll);
+    case 'talk': return n(actionItems) + n(oppositeItems) + n(placeItems);
+    case 'art': return n(colorItems);
+    case 'heart': return n(feelingItems);
+    case 'body': return n(bodyItems);
+    default: return 0;
+  }
+}
+
+const STAGES = [0, 5, 15, 35, 70, 120];
+const STAGE_NAMES = ['Seed', 'Sprout', 'Seedling', 'Bud', 'Flower', 'Full bloom'];
+
+function areaPoints(area) { return (J.pts[area] || 0) + Math.floor(seenPoints(area) / 2); }
+function stageOf(points) {
+  let s = 0;
+  STAGES.forEach((t, i) => { if (points >= t) s = i; });
+  return s;
+}
+
+/* A plant drawn for its stage: a seed, a sprout, leaves up a stem, a
+   bud, a flower, and at full bloom a butterfly that has found it. */
+function plantSvg(stage, a) {
+  const H = [0, 20, 40, 60, 76, 82][stage];
+  const top = 124 - H;
+  let g = '<ellipse cx="50" cy="128" rx="36" ry="9" fill="#8A5A2B"/><ellipse cx="50" cy="126" rx="30" ry="6" fill="#A8743F"/>';
+  if (stage === 0) {
+    g += '<ellipse cx="50" cy="121" rx="7" ry="5" fill="#6B4220"/><path d="M47 119 Q50 117 53 119" stroke="#C9A06A" stroke-width="1.4" fill="none"/>';
+    return `<svg class="plant" viewBox="0 0 100 140" aria-hidden="true">${g}</svg>`;
+  }
+  g += `<path d="M50 124 Q45 ${124 - H / 2} 50 ${top}" stroke="#3F9A4E" stroke-width="4.5" fill="none" stroke-linecap="round"/>`;
+  const leaf = (y, side) => `<path d="M50 ${y} q${side * 14} -10 ${side * 20} -2 q${side * -8} 10 ${side * -20} 2 Z" fill="#4DB860"/>`;
+  if (stage === 1) g += leaf(top + 4, -1) + leaf(top + 4, 1);
+  else for (let i = 0; i < stage; i++) g += leaf(124 - 14 - i * 14, i % 2 ? 1 : -1);
+  if (stage === 3) g += `<path d="M50 ${top - 16} q-9 9 0 18 q9 -9 0 -18 Z" fill="${a.petal}"/><path d="M42 ${top + 1} q8 -6 16 0" stroke="#3F9A4E" stroke-width="3" fill="none"/>`;
+  if (stage >= 4) {
+    const r = stage === 5 ? 15 : 12;
+    for (let i = 0; i < 8; i++) {
+      const ang = (i * 45 * Math.PI) / 180;
+      const cx = (50 + Math.cos(ang) * r).toFixed(1);
+      const cy = (top - 6 + Math.sin(ang) * r).toFixed(1);
+      g += `<ellipse cx="${cx}" cy="${cy}" rx="${r * 0.62}" ry="${r * 0.38}" transform="rotate(${i * 45} ${cx} ${cy})" fill="${a.petal}"/>`;
+    }
+    g += `<circle cx="50" cy="${top - 6}" r="${r * 0.55}" fill="${a.middle}"/>`;
+  }
+  if (stage === 5) {
+    g += '<g class="plant-fly"><ellipse cx="76" cy="20" rx="7" ry="5" fill="#F2A122" transform="rotate(-30 76 20)"/><ellipse cx="86" cy="20" rx="7" ry="5" fill="#F2A122" transform="rotate(30 86 20)"/><rect x="80" y="15" width="2" height="12" rx="1" fill="#21252C"/></g>';
+  }
+  return `<svg class="plant" viewBox="0 0 100 140" aria-hidden="true"><g class="plant-sway">${g}</g></svg>`;
+}
+
+/* ---------- Words, things and facts the games draw from ---------- */
+
+const pairsOf = (s) => s.trim().split(/\s+/).map((p) => { const [w, e] = p.split(':'); return { w, e }; });
+
+const WORDS = pairsOf(`cat:🐱 dog:🐶 sun:☀️ bus:🚌 hat:🎩 pig:🐷 bed:🛏️ fox:🦊 bee:🐝 egg:🥚 ant:🐜 cow:🐮
+  bat:🦇 map:🗺️ key:🔑 box:📦 pen:🖊️ van:🚐 web:🕸️ hen:🐔 nut:🥜 rat:🐀 bag:👜 leg:🦵 car:🚗
+  fish:🐟 frog:🐸 duck:🦆 star:⭐ moon:🌙 cake:🎂 book:📖 tree:🌳 bear:🐻 lion:🦁 ball:⚽ kite:🪁
+  bird:🐦 milk:🥛 rain:🌧️ hand:✋ foot:🦶 sock:🧦 boat:⛵ goat:🐐 coat:🧥 drum:🥁 bell:🔔 corn:🌽
+  crab:🦀 door:🚪 apple:🍎 house:🏠 train:🚆 zebra:🦓 mouse:🐭 horse:🐴 pizza:🍕 robot:🤖 tiger:🐯
+  snake:🐍 clock:🕰️ bread:🍞 chair:🪑 whale:🐋 panda:🐼 camel:🐫 lemon:🍋 tooth:🦷 grapes:🍇
+  rabbit:🐰 rocket:🚀 banana:🍌 turtle:🐢 flower:🌸 pencil:✏️ monkey:🐵 planet:🪐 carrot:🥕
+  cookie:🍪 spider:🕷️ parrot:🦜 candle:🕯️`);
+
+const wordsOfLength = (lo, hi) => WORDS.filter((x) => x.w.length >= lo && x.w.length <= hi);
+const CVC = WORDS.filter((x) => /^[^aeiou][aeiou][^aeiouwy]$/.test(x.w));
+/* A first sound worth asking about is the letter's own sound: no sh,
+   ch, th or wh, and no vowel that says something else. C and K share
+   one sound, so they are one answer, never two. */
+const FIRST_SOUNDS = WORDS.filter((x) => !/^(sh|ch|th|wh|ph)/.test(x.w) && !/^[iou]/.test(x.w));
+const soundKey = (w) => (/^[ck]/.test(w) ? 'k' : w[0]);
+
+const RHYMES = [
+  'cat:🐱 hat:🎩 bat:🦇 rat:🐀', 'dog:🐶 frog:🐸 log:🪵', 'bee:🐝 tree:🌳 key:🔑', 'star:⭐ car:🚗',
+  'cake:🎂 snake:🐍', 'moon:🌙 spoon:🥄', 'mouse:🐭 house:🏠', 'boat:⛵ goat:🐐 coat:🧥',
+  'bear:🐻 chair:🪑 pear:🍐', 'fox:🦊 box:📦', 'clock:🕰️ sock:🧦 lock:🔒', 'pen:🖊️ hen:🐔 ten:🔟',
+  'king:🤴 ring:💍', 'bell:🔔 shell:🐚', 'train:🚆 rain:🌧️', 'kite:🪁 light:💡', 'nose:👃 rose:🌹',
+  'ball:⚽ wall:🧱',
+].map(pairsOf);
+
+const THINGS = [
+  ['🍎', 'apple', 'apples', 'gets eaten', 'get eaten'],
+  ['🐟', 'fish', 'fish', 'swims away', 'swim away'],
+  ['⭐', 'star', 'stars', 'fades away', 'fade away'],
+  ['🎈', 'balloon', 'balloons', 'floats away', 'float away'],
+  ['🐞', 'ladybird', 'ladybirds', 'flies away', 'fly away'],
+  ['🌸', 'flower', 'flowers', 'gets picked', 'get picked'],
+  ['🍪', 'cookie', 'cookies', 'gets eaten', 'get eaten'],
+  ['🚗', 'car', 'cars', 'drives away', 'drive away'],
+  ['🦆', 'duck', 'ducks', 'swims away', 'swim away'],
+  ['🍓', 'strawberry', 'strawberries', 'gets eaten', 'get eaten'],
+];
+const nameOf = (t, n) => (n === 1 ? t[1] : t[2]);
+
+/* Things to count sit five to a row, so seven reads as five and two —
+   which is how counting gets faster than one by one. */
+const objs = (e, n, gone = 0) => `<span class="objs">${range(1, n).map((i) =>
+  `<span class="obj${i > n - gone ? ' is-gone' : ''}" style="--i:${i}">${e}</span>`).join('')}</span>`;
+
+const numChoice = (x, ans) => ({ html: `<b class="num">${x}</b>`, label: String(x), ok: x === ans });
+
+function numberChoices(ans, n, lo = 0, hi = ans + 6) {
+  hi = Math.max(hi, lo + n);
+  const out = new Set([ans]);
+  for (const x of shuffled(range(Math.max(lo, ans - 3), Math.min(hi, ans + 3)))) {
+    if (out.size >= n) break;
+    out.add(x);
+  }
+  while (out.size < n) out.add(lo + rnd(hi - lo + 1));
+  return shuffled([...out]);
+}
+
+/* Wrong answers that are the mistakes people actually make: one step
+   off, a ten off, the two numbers added instead of multiplied. */
+function nearChoices(ans, n, cands) {
+  const out = new Set([ans]);
+  for (const x of shuffled(cands)) {
+    if (out.size >= n) break;
+    if (Number.isInteger(x) && x >= 0) out.add(x);
+  }
+  let k = 1;
+  while (out.size < n) { out.add(ans + k); k += 1; }
+  return shuffled([...out]);
+}
+
+/* ---------- Maths ---------------------------------------------- */
+
+function qCount(d, n) {
+  const max = [5, 10, 15][Math.min(d, 2)];
+  const k = 1 + rnd(max);
+  const t = pick(THINGS);
+  return {
+    ask: `How many ${t[2]}?`,
+    show: objs(t[0], k),
+    choices: numberChoices(k, n, 1, max).map((x) => numChoice(x, k)),
+    explain: `${k} ${nameOf(t, k)}!`,
+    hint: `Let's count together. ${range(1, k).join(', ')}.`,
+    countAlong: true,
+  };
+}
+
+function qMore(d, n) {
+  if (d <= 1) {
+    const fewer = d === 1 && Math.random() < 0.5;
+    const [a, b] = sample(range(1, d === 0 ? 5 : 9), 2);
+    const t = pick(THINGS);
+    const want = fewer ? Math.min(a, b) : Math.max(a, b);
+    const other = want === a ? b : a;
+    return {
+      ask: `Which has ${fewer ? 'fewer' : 'more'}?`,
+      choices: [a, b].map((x) => ({ html: objs(t[0], x), label: `${x} ${nameOf(t, x)}`, ok: x === want, cls: 'act-choice--group' })),
+      explain: `${want} is ${fewer ? 'fewer' : 'more'} than ${other}!`,
+    };
+  }
+  const span = d === 2 ? [1, 20] : d === 3 ? [10, 99] : [100, 999];
+  const k = d === 2 ? 2 : n;
+  const base = span[0] + rnd(span[1] - span[0] + 1);
+  const pool = range(Math.max(span[0], base - 12), Math.min(span[1], base + 12));
+  const nums = sample(pool, k);
+  const small = Math.random() < 0.4;
+  const want = small ? Math.min(...nums) : Math.max(...nums);
+  const word = k === 2 ? (small ? 'smaller' : 'bigger') : (small ? 'smallest' : 'biggest');
+  return {
+    ask: `Which number is ${word}?`,
+    choices: nums.map((x) => numChoice(x, want)),
+    explain: k === 2 ? `${want} is ${word} than ${nums.find((x) => x !== want)}.` : `${want} is the ${word}.`,
+  };
+}
+
+function qAdd(d, n) {
+  if (d <= 2) {
+    const max = d <= 1 ? 5 : 10;
+    const a = 1 + rnd(max - 1);
+    const b = 1 + rnd(max - a);
+    const t = pick(THINGS);
+    return {
+      ask: 'How many altogether?',
+      say: `${a} ${nameOf(t, a)}, and ${b} more. How many altogether?`,
+      show: `${objs(t[0], a)}<span class="op">+</span>${objs(t[0], b)}`,
+      choices: numberChoices(a + b, n, 1, max).map((x) => numChoice(x, a + b)),
+      explain: `${a} + ${b} = ${a + b}`,
+      explainSay: `${a} and ${b} make ${a + b}.`,
+      hint: `Count them all. ${range(1, a + b).join(', ')}.`,
+      countAlong: true,
+    };
+  }
+  let a;
+  let b;
+  if (d === 3) { a = 2 + rnd(9); b = 2 + rnd(9); } else { a = 10 + rnd(80); b = 1 + rnd(99 - a); }
+  return {
+    ask: `What is ${a} + ${b}?`,
+    say: `What is ${a} plus ${b}?`,
+    show: `<span class="sum">${a} + ${b} = <i>?</i></span>`,
+    choices: nearChoices(a + b, n, [a + b + 1, a + b - 1, a + b + 10, a + b - 10, a + b + 2, a + b - 2]).map((x) => numChoice(x, a + b)),
+    explain: `${a} + ${b} = ${a + b}`,
+    explainSay: `${a} plus ${b} is ${a + b}.`,
+  };
+}
+
+function qTake(d, n) {
+  if (d <= 2) {
+    const max = d <= 1 ? 5 : 10;
+    const a = 2 + rnd(max - 1);
+    const b = 1 + rnd(a - 1);
+    const t = pick(THINGS);
+    return {
+      ask: 'How many are left?',
+      say: `${a} ${nameOf(t, a)}. ${b} ${b === 1 ? t[3] : t[4]}. How many are left?`,
+      show: objs(t[0], a, b),
+      choices: numberChoices(a - b, n, 0, max).map((x) => numChoice(x, a - b)),
+      explain: `${a} take away ${b} is ${a - b}.`,
+      hint: 'Count the ones that are still here.',
+    };
+  }
+  let a;
+  let b;
+  if (d === 3) { a = 11 + rnd(10); b = 1 + rnd(a - 1); } else { a = 20 + rnd(80); b = 1 + rnd(a - 1); }
+  return {
+    ask: `What is ${a} − ${b}?`,
+    say: `What is ${a} take away ${b}?`,
+    show: `<span class="sum">${a} − ${b} = <i>?</i></span>`,
+    choices: nearChoices(a - b, n, [a - b + 1, a - b - 1, a - b + 10, a - b - 10, a + b]).map((x) => numChoice(x, a - b)),
+    explain: `${a} − ${b} = ${a - b}`,
+    explainSay: `${a} take away ${b} is ${a - b}.`,
+  };
+}
+
+function qMissing(d, n) {
+  let step = 1;
+  let start;
+  let len = 5;
+  if (d === 0) { len = 4; start = 1 + rnd(3); }
+  else if (d === 1) start = 1 + rnd(6);
+  else if (d === 2) start = 1 + rnd(16);
+  else if (d === 3) { step = pick([2, 5, 10]); start = step * rnd(6); }
+  else {
+    step = pick([3, 4, 25, 100, -1, -10]);
+    start = step === -1 ? 10 + rnd(90) : step === -10 ? 50 + rnd(50) : step * rnd(5);
+  }
+  const seq = range(0, len - 1).map((i) => start + i * step);
+  const gap = 1 + rnd(len - 1);
+  const ans = seq[gap];
+  const s = Math.abs(step);
+  return {
+    ask: 'Which number is missing?',
+    show: `<span class="seq">${seq.map((x, i) => (i === gap ? '<i class="gap">?</i>' : `<b>${x}</b>`)).join('')}</span>`,
+    choices: nearChoices(ans, n, [ans + s, ans - s, ans + 1, ans - 1, ans + 2 * s, ans + 10]).map((x) => numChoice(x, ans)),
+    explain: s === 1 && step > 0 ? `${seq.join(', ')}!` : `Counting in ${s}s${step < 0 ? ' backwards' : ''}: ${seq.join(', ')}.`,
+  };
+}
+
+function qTimes(d, n) {
+  const a = d <= 3 ? pick([2, 5, 10]) : 2 + rnd(9);
+  const b = d <= 3 ? 1 + rnd(10) : 2 + rnd(9);
+  const p = a * b;
+  const groups = d <= 3 && p <= 30;
+  return {
+    ask: `What is ${b} × ${a}?`,
+    say: groups ? `${b} groups of ${a}. How many altogether?` : `What is ${b} times ${a}?`,
+    show: groups
+      ? `<span class="groups">${range(1, b).map(() => `<span class="grp">${'●'.repeat(a)}</span>`).join('')}</span>`
+      : `<span class="sum">${b} × ${a} = <i>?</i></span>`,
+    choices: nearChoices(p, n, [p + a, p - a, p + b, p - b, a + b, p + 1, p - 1, p + 10]).map((x) => numChoice(x, p)),
+    explain: `${b} × ${a} = ${p}`,
+    explainSay: `${b} times ${a} is ${p}.`,
+  };
+}
+
+function clockSvg(hh, mm) {
+  const pt = (frac, r) => [50 + Math.sin(frac * 2 * Math.PI) * r, 50 - Math.cos(frac * 2 * Math.PI) * r];
+  let s = '<circle cx="50" cy="50" r="46" fill="#fff" stroke="#2E6BD4" stroke-width="5"/>';
+  for (let i = 1; i <= 12; i++) {
+    const [x, y] = pt(i / 12, 35);
+    s += `<text x="${x.toFixed(1)}" y="${(y + 4.2).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="800" fill="#21252C">${i}</text>`;
+  }
+  for (let i = 0; i < 60; i += 5) {
+    const [x1, y1] = pt(i / 60, 42);
+    const [x2, y2] = pt(i / 60, 44.5);
+    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#7D8A99" stroke-width="1.6"/>`;
+  }
+  const [hx, hy] = pt(((hh % 12) + mm / 60) / 12, 22);
+  const [mx, my] = pt(mm / 60, 33);
+  s += `<line x1="50" y1="50" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" stroke="#E24A3F" stroke-width="5" stroke-linecap="round"/>`;
+  s += `<line x1="50" y1="50" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}" stroke="#21252C" stroke-width="3.4" stroke-linecap="round"/>`;
+  s += '<circle cx="50" cy="50" r="3.2" fill="#21252C"/>';
+  return `<svg class="clock" viewBox="0 0 100 100" role="img" aria-label="A clock">${s}</svg>`;
+}
+
+function timeWords(h, m) {
+  if (m === 0) return `${h} o'clock`;
+  if (m === 30) return `half past ${h}`;
+  if (m === 15) return `quarter past ${h}`;
+  return `quarter to ${(h % 12) + 1}`;
+}
+
+function qClock(d, n) {
+  const mins = d <= 2 ? [0] : d === 3 ? [0, 30] : [0, 30, 15, 45];
+  const hh = 1 + rnd(12);
+  const mm = pick(mins);
+  const ans = timeWords(hh, mm);
+  const opts = new Set([ans]);
+  shuffled([...mins.map((m) => timeWords(hh, m)), timeWords((hh % 12) + 1, mm), timeWords(((hh + 10) % 12) + 1, mm),
+    timeWords((hh % 12) + 1, 0), timeWords(((hh + 5) % 12) + 1, mm)]).forEach((t) => { if (opts.size < n) opts.add(t); });
+  return {
+    ask: 'What time is it?',
+    show: clockSvg(hh, mm),
+    choices: shuffled([...opts]).map((t) => ({ html: `<span class="txt">${t}</span>`, label: t, ok: t === ans })),
+    text: true,
+    explain: `It's ${ans}.`,
+    hint: 'The short red hand shows the hour. The long hand shows the minutes.',
+  };
+}
+
+const FRACS = [[1, 2, 'one half'], [1, 3, 'one third'], [1, 4, 'one quarter'], [3, 4, 'three quarters'], [2, 3, 'two thirds'], [1, 5, 'one fifth']];
+
+function pieSvg(k, parts) {
+  let s = '';
+  for (let i = 0; i < parts; i++) {
+    const a0 = (i / parts) * 2 * Math.PI - Math.PI / 2;
+    const a1 = ((i + 1) / parts) * 2 * Math.PI - Math.PI / 2;
+    const p = (a) => `${(50 + Math.cos(a) * 42).toFixed(1)} ${(50 + Math.sin(a) * 42).toFixed(1)}`;
+    s += `<path d="M50 50 L${p(a0)} A42 42 0 0 1 ${p(a1)} Z" fill="${i < k ? '#F2A122' : '#fff'}" stroke="#21252C" stroke-width="2.5" stroke-linejoin="round"/>`;
+  }
+  return `<svg class="pie" viewBox="0 0 100 100" aria-hidden="true">${s}</svg>`;
+}
+
+function qFraction(d, n) {
+  const pool = d <= 3 ? [FRACS[0], FRACS[1], FRACS[2], FRACS[5]] : FRACS;
+  const f = pick(pool.slice(0, d <= 3 ? 3 : 5));
+  const choices = [f, ...sample(pool.filter((x) => x !== f), n - 1)];
+  return {
+    ask: `Which shows ${f[2]}?`,
+    choices: shuffled(choices).map((x) => ({ html: pieSvg(x[0], x[1]), label: x[2], ok: x === f })),
+    explain: `${cap1(f[2])}: ${f[0]} of ${f[1]} equal parts.`,
+  };
+}
+
+function oNumbers(d) {
+  let nums;
+  if (d === 0) nums = [1, 2, 3];
+  else if (d === 1) nums = range(1, 5);
+  else if (d === 2) { const s = 1 + rnd(15); nums = range(s, s + 4); }
+  else nums = sample(range(d === 3 ? 10 : 100, d === 3 ? 99 : 999), 5);
+  const answer = [...nums].sort((a, b) => a - b);
+  return {
+    ask: 'Put the numbers in order, smallest first.',
+    tiles: nums.map((x) => ({ html: `<b class="num">${x}</b>`, value: x, label: String(x) })),
+    answer,
+    speakEach: true,
+    explain: answer.join(', '),
+  };
+}
+
+/* ---------- Reading ------------------------------------------- */
+
+function qSound(d, n) {
+  const target = pick(FIRST_SOUNDS);
+  const key = soundKey(target.w);
+  const others = [];
+  const used = new Set([key]);
+  for (const x of shuffled(FIRST_SOUNDS)) {
+    if (others.length >= n - 1) break;
+    const k = soundKey(x.w);
+    if (used.has(k)) continue;
+    used.add(k);
+    others.push(x);
+  }
+  const L = target.w[0].toUpperCase();
+  const sound = PHONICS[L];
+  return {
+    ask: `Which one starts with ${sound}?`,
+    say: `Which one starts with... ${sound}?`,
+    show: `<span class="big-letter">${L}${L.toLowerCase()}</span>`,
+    choices: shuffled([target, ...others]).map((x) => ({ html: `<span class="emo">${x.e}</span>`, label: x.w, ok: x === target })),
+    explain: `${cap1(target.w)}! ${sound}, ${sound}, ${target.w}.`,
+  };
+}
+
+function qRhyme(d, n) {
+  const fam = pick(RHYMES);
+  const [target, match] = sample(fam, 2);
+  const others = sample(RHYMES.filter((f) => f !== fam), n - 1).map((f) => pick(f));
+  return {
+    ask: `What rhymes with ${target.w}?`,
+    show: `<span class="emo emo--big">${target.e}</span><span class="word-tag">${target.w}</span>`,
+    choices: shuffled([match, ...others]).map((x) => ({
+      html: `<span class="emo">${x.e}</span><span class="cap">${x.w}</span>`, label: x.w, ok: x === match,
+    })),
+    explain: `${cap1(target.w)}, ${match.w}. They rhyme!`,
+  };
+}
+
+function oSpell(d) {
+  const pool = d <= 1 ? wordsOfLength(3, 3) : d === 2 ? wordsOfLength(3, 4) : d === 3 ? wordsOfLength(4, 5) : wordsOfLength(5, 6);
+  const word = pick(pool);
+  const letters = word.w.toUpperCase().split('');
+  const extra = d <= 1 ? 0 : d <= 2 ? 1 : 2;
+  const spare = sample('ABCDEFGHIJKLMNOPRSTUW'.split('').filter((c) => !letters.includes(c)), extra);
+  return {
+    ask: 'Spell the word.',
+    say: `Spell ${word.w}.`,
+    show: `<span class="emo emo--big">${word.e}</span>`,
+    tiles: [...letters, ...spare].map((c) => ({ html: c, value: c, label: c })),
+    answer: letters,
+    speakEach: true,
+    explain: `${letters.join(', ')}. ${cap1(word.w)}!`,
+    letters: true,
+  };
+}
+
+function qRead(d, n) {
+  const pool = d <= 2 ? wordsOfLength(3, 3) : d === 3 ? wordsOfLength(4, 5) : wordsOfLength(5, 6);
+  const target = pick(pool);
+  const others = sample(WORDS.filter((x) => x !== target && x.w[0] !== target.w[0]), n - 1);
+  return {
+    ask: 'Read the word. Which picture is it?',
+    show: `<span class="read-word">${target.w}</span>`,
+    choices: shuffled([target, ...others]).map((x) => ({ html: `<span class="emo">${x.e}</span>`, label: x.w, ok: x === target })),
+    explain: `${cap1(target.w)}!`,
+  };
+}
+
+function qGap(d, n) {
+  if (d <= 2) {
+    const word = pick(CVC);
+    const v = word.w[1];
+    return {
+      ask: 'Which letter is missing?',
+      say: `${cap1(word.w)}. Which letter is missing?`,
+      show: `<span class="emo emo--big">${word.e}</span><span class="read-word">${word.w[0]}<i class="gap">_</i>${word.w[2]}</span>`,
+      choices: shuffled([v, ...sample('aeiou'.split('').filter((x) => x !== v), n - 1)])
+        .map((x) => ({ html: `<b class="num letter">${x}</b>`, label: x, ok: x === v })),
+      explain: `${word.w.split('').join(', ')}. ${cap1(word.w)}!`,
+    };
+  }
+  const word = pick(wordsOfLength(4, 6));
+  const i = rnd(word.w.length);
+  const c = word.w[i];
+  return {
+    ask: 'Which letter is missing?',
+    say: `${cap1(word.w)}. Which letter is missing?`,
+    show: `<span class="emo emo--big">${word.e}</span><span class="read-word">${word.w.slice(0, i)}<i class="gap">_</i>${word.w.slice(i + 1)}</span>`,
+    choices: shuffled([c, ...sample('abcdefghiklmnoprstuw'.split('').filter((x) => x !== c), n - 1)])
+      .map((x) => ({ html: `<b class="num letter">${x}</b>`, label: x, ok: x === c })),
+    explain: `${word.w.split('').join(', ')}. ${cap1(word.w)}!`,
+  };
+}
+
+function oAbc(d) {
+  const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  if (d === 4) {
+    const ws = [];
+    const used = new Set();
+    for (const x of shuffled(WORDS)) {
+      if (ws.length >= 4) break;
+      if (used.has(x.w[0])) continue;
+      used.add(x.w[0]);
+      ws.push(x.w);
+    }
+    const answer = [...ws].sort();
+    return {
+      ask: 'Put the words in ABC order.',
+      tiles: ws.map((w) => ({ html: `<span class="txt">${w}</span>`, value: w, label: w })),
+      answer, speakEach: true, explain: answer.join(', '),
+    };
+  }
+  let letters;
+  if (d <= 2) {
+    const len = [3, 4, 5][d];
+    const s = d === 0 ? rnd(5) : rnd(26 - len);
+    letters = AZ.slice(s, s + len);
+  } else letters = sample(AZ, 5);
+  const answer = [...letters].sort();
+  return {
+    ask: 'Put the letters in ABC order.',
+    tiles: letters.map((c) => ({ html: c, value: c, label: c })),
+    answer, speakEach: true, letters: true, explain: answer.join(', '),
+  };
+}
+
+/* ---------- Science and the world ------------------------------ */
+
+const HABITATS = { sea: ['🌊', 'the sea'], jungle: ['🌴', 'the jungle'], desert: ['🏜️', 'the desert'], ice: ['🧊', 'the ice'], farm: ['🚜', 'the farm'] };
+const LIVES = [
+  ['🐟', 'fish', 'sea'], ['🐋', 'whale', 'sea'], ['🐙', 'octopus', 'sea'], ['🦀', 'crab', 'sea'], ['🐬', 'dolphin', 'sea'],
+  ['🐒', 'monkey', 'jungle'], ['🦜', 'parrot', 'jungle'], ['🐯', 'tiger', 'jungle'], ['🦍', 'gorilla', 'jungle'],
+  ['🐫', 'camel', 'desert'], ['🦂', 'scorpion', 'desert'], ['🦎', 'lizard', 'desert'],
+  ['🐧', 'penguin', 'ice'], ['🐻‍❄️', 'polar bear', 'ice'], ['🦭', 'seal', 'ice'],
+  ['🐄', 'cow', 'farm'], ['🐖', 'pig', 'farm'], ['🐑', 'sheep', 'farm'], ['🐔', 'hen', 'farm'], ['🐴', 'horse', 'farm'],
+];
+
+function qHome(d, n) {
+  const [e, name, home] = pick(LIVES);
+  const places = [home, ...sample(Object.keys(HABITATS).filter((k) => k !== home), n - 1)];
+  return {
+    ask: `Where does the ${name} live?`,
+    show: `<span class="emo emo--big">${e}</span>`,
+    choices: shuffled(places).map((k) => ({
+      html: `<span class="emo">${HABITATS[k][0]}</span><span class="cap">${cap1(HABITATS[k][1].replace('the ', ''))}</span>`,
+      label: HABITATS[k][1], ok: k === home,
+    })),
+    explain: `The ${name} lives in ${HABITATS[home][1]}.`,
+  };
+}
+
+/* Two big bins: the question is a sort, so it looks like one. */
+function binQuiz(list, ask, yes, no, why) {
+  return () => {
+    const [e, name, isYes] = pick(list);
+    return {
+      ask: ask(name),
+      show: `<span class="emo emo--big">${e}</span>`,
+      choices: [
+        { html: `<span class="emo">${yes[0]}</span><span class="cap">${yes[1]}</span>`, label: yes[1], ok: !!isYes, cls: 'act-choice--bin' },
+        { html: `<span class="emo">${no[0]}</span><span class="cap">${no[1]}</span>`, label: no[1], ok: !isYes, cls: 'act-choice--bin' },
+      ],
+      explain: why(name, isYes),
+    };
+  };
+}
+
+const FLOATS = [
+  ['🦆', 'duck', 1], ['🪨', 'rock', 0], ['🍃', 'leaf', 1], ['🔑', 'key', 0], ['⚽', 'ball', 1], ['🪙', 'coin', 0],
+  ['🪵', 'log', 1], ['🥄', 'spoon', 0], ['🧽', 'sponge', 1], ['⚓', 'anchor', 0], ['🍎', 'apple', 1], ['🔩', 'bolt', 0],
+  ['🪶', 'feather', 1], ['🔨', 'hammer', 0], ['⛵', 'boat', 1], ['💍', 'ring', 0],
+];
+const ALIVE = [
+  ['🐶', 'dog', 1], ['🌳', 'tree', 1], ['🐦', 'bird', 1], ['🌻', 'sunflower', 1], ['🐟', 'fish', 1], ['🐛', 'caterpillar', 1],
+  ['🍄', 'mushroom', 1], ['👶', 'baby', 1], ['🪨', 'rock', 0], ['🚗', 'car', 0], ['🧸', 'teddy bear', 0], ['⚽', 'ball', 0],
+  ['📱', 'phone', 0], ['🪑', 'chair', 0], ['🤖', 'robot', 0], ['☁️', 'cloud', 0],
+];
+const FOODS = [
+  ['🥦', 'broccoli', 1], ['🍎', 'an apple', 1], ['🥕', 'a carrot', 1], ['🍌', 'a banana', 1], ['🥛', 'milk', 1], ['🍚', 'rice', 1],
+  ['🥚', 'an egg', 1], ['🐟', 'fish', 1], ['🍞', 'bread', 1], ['🍇', 'grapes', 1], ['🍭', 'a lollipop', 0], ['🍩', 'a doughnut', 0],
+  ['🍟', 'chips', 0], ['🍫', 'chocolate', 0], ['🥤', 'a fizzy drink', 0], ['🍰', 'cake', 0], ['🍬', 'sweets', 0], ['🍦', 'ice cream', 0],
+];
+
+const qFloat = binQuiz(FLOATS, (x) => `Will the ${x} float or sink?`, ['🛟', 'Floats'], ['⚓', 'Sinks'],
+  (x, y) => (y ? `The ${x} floats! It is light for its size.` : `The ${x} sinks! It is heavy for its size.`));
+const qAlive = binQuiz(ALIVE, (x) => `Is a ${x} alive?`, ['💚', 'Living'], ['🪨', 'Not living'],
+  (x, y) => (y ? `Yes! A ${x} is alive. It grows, and it needs food and water.` : `A ${x} is not alive. It can't grow or eat.`));
+const qFood = binQuiz(FOODS, (x) => `Is ${x} an everyday food or a sometimes food?`, ['🥦', 'Everyday'], ['🍭', 'Sometimes'],
+  (x, y) => (y ? `${cap1(x)} helps you grow strong. Eat it every day!` : `${cap1(x)} is a treat. Yummy sometimes!`));
+
+const WEATHER = [
+  ['🌧️', 'rainy', ['☂️', 'an umbrella']], ['❄️', 'snowy', ['🧤', 'gloves']], ['☀️', 'hot and sunny', ['🧢', 'a sun hat']],
+  ['🌬️', 'windy and cold', ['🧥', 'a warm coat']], ['⛈️', 'stormy', ['🏠', 'to stay inside']], ['🏖️', 'a beach day', ['🩱', 'a swimsuit']],
+];
+
+function qWeather(d, n) {
+  const w = pick(WEATHER);
+  const others = sample(WEATHER.filter((x) => x !== w), n - 1);
+  return {
+    ask: `It is ${w[1]}! What do you need?`,
+    show: `<span class="emo emo--big">${w[0]}</span>`,
+    choices: shuffled([w, ...others]).map((x) => ({ html: `<span class="emo">${x[2][0]}</span>`, label: x[2][1], ok: x === w })),
+    explain: `When it's ${w[1]}, you need ${w[2][1]}.`,
+  };
+}
+
+/* [question, answer, wrong answers, picture, youngest age that gets it] */
+const FACTS = [
+  ['How many legs does a spider have?', '8', ['6', '4', '10'], '🕷️', 1],
+  ['How many legs does an insect have?', '6', ['8', '4', '2'], '🐞', 1],
+  ['What does a caterpillar turn into?', 'A butterfly', ['A bird', 'A frog', 'A bee'], '🐛', 1],
+  ['What do tadpoles grow into?', 'Frogs', ['Fish', 'Ducks', 'Snakes'], '🐸', 1],
+  ['Which is the biggest animal in the world?', 'Blue whale', ['Elephant', 'Giraffe', 'Shark'], '🐋', 1],
+  ['Which is the fastest animal on land?', 'Cheetah', ['Horse', 'Lion', 'Rabbit'], '🐆', 1],
+  ['Where do bees make honey?', 'In a hive', ['In a nest', 'In a cave', 'In the sea'], '🐝', 1],
+  ['What do plants need to grow?', 'Light and water', ['Snow and wind', 'Sweets', 'Darkness'], '🌱', 1],
+  ['Which planet do we live on?', 'Earth', ['Mars', 'Jupiter', 'Venus'], '🌍', 1],
+  ['What goes round the Earth?', 'The Moon', ['The Sun', 'Mars', 'A rainbow'], '🌙', 1],
+  ['What do we call frozen water?', 'Ice', ['Steam', 'Rain', 'Juice'], '🧊', 1],
+  ['What happens to ice when it gets warm?', 'It melts', ['It grows', 'It sings', 'It turns to stone'], '🧊', 1],
+  ['What makes a rainbow?', 'Sunlight and rain', ['Paint', 'Snow', 'Moonlight'], '🌈', 1],
+  ['Which season is the coldest?', 'Winter', ['Summer', 'Spring', 'Autumn'], '⛄', 1],
+  ['Which sense do you use with your nose?', 'Smell', ['Taste', 'Touch', 'Sight'], '👃', 1],
+  ['Which of these is a mammal?', 'Dolphin', ['Shark', 'Octopus', 'Crab'], '🐬', 2],
+  ['What is the Sun?', 'A star', ['A planet', 'A moon', 'A cloud'], '☀️', 2],
+  ['Which planet is the biggest?', 'Jupiter', ['Earth', 'Mars', 'Mercury'], '🪐', 2],
+  ['Which planet has big rings?', 'Saturn', ['Mars', 'Earth', 'Venus'], '🪐', 2],
+  ['Which planet is called the Red Planet?', 'Mars', ['Venus', 'Neptune', 'Earth'], '🔴', 2],
+  ['How many planets go round our Sun?', '8', ['5', '12', '3'], '☀️', 2],
+  ['Which planet is closest to the Sun?', 'Mercury', ['Earth', 'Neptune', 'Saturn'], '☀️', 2],
+  ['What pumps blood around your body?', 'Your heart', ['Your tummy', 'Your nose', 'Your knees'], '❤️', 2],
+  ['What do your lungs help you do?', 'Breathe', ['See', 'Hear', 'Taste'], '🫁', 2],
+  ['How many bones does a grown-up have?', '206', ['20', '2', '1,000'], '🦴', 2],
+  ['What gas do we need to breathe in?', 'Oxygen', ['Smoke', 'Helium', 'Steam'], '💨', 2],
+  ['What do bees help flowers to make?', 'Seeds and fruit', ['Rain', 'Rocks', 'Clouds'], '🌸', 2],
+  ['What will a magnet pick up?', 'An iron nail', ['A wooden spoon', 'A plastic cup', 'A paper bag'], '🧲', 2],
+  ['How many continents are there?', '7', ['3', '5', '10'], '🗺️', 2],
+  ['Which is the biggest ocean?', 'The Pacific', ['The Atlantic', 'The Arctic', 'The Indian'], '🌊', 2],
+];
+
+function qFacts(d, n) {
+  const pool = FACTS.filter((f) => f[4] <= Math.max(1, ageIdx()));
+  const [qn, ans, wrong, e] = pick(pool);
+  return {
+    ask: qn,
+    show: `<span class="emo emo--big">${e}</span>`,
+    choices: shuffled([ans, ...sample(wrong, n - 1)]).map((t) => ({ html: `<span class="txt">${t}</span>`, label: t, ok: t === ans })),
+    text: true,
+    explain: `${ans}!`,
+  };
+}
+
+/* ---------- Puzzles -------------------------------------------- */
+
+const PATTERN_SETS = [['🔴', '🔵', '🟡', '🟢'], ['⭐', '❤️', '🔷', '🌙'], ['🐶', '🐱', '🐭', '🐰'], ['🍎', '🍌', '🍇', '🍊'], ['☀️', '☁️', '🌧️', '❄️']];
+
+function qPattern(d, n) {
+  if (d >= 3 && Math.random() < 0.6) {
+    const step = d === 3 ? pick([2, 3, 5, 10]) : pick([4, 6, 7, 9, 25]);
+    const start = step * rnd(4) + (d === 4 ? rnd(step) : 0);
+    const seq = range(0, 4).map((i) => start + i * step);
+    const ans = start + 5 * step;
+    return {
+      ask: 'What comes next?',
+      show: `<span class="seq">${seq.map((x) => `<b>${x}</b>`).join('')}<i class="gap">?</i></span>`,
+      choices: nearChoices(ans, n, [ans + 1, ans - 1, ans + step, ans - step, ans + 10]).map((x) => numChoice(x, ans)),
+      explain: `It goes up by ${step} each time: ${ans}.`,
+    };
+  }
+  const shapes = [['AB'], ['AB', 'AAB'], ['ABC', 'AABB', 'ABB'], ['ABC', 'AABB', 'ABBC', 'ABCD'], ['ABBC', 'ABCD', 'AABC']][d];
+  const unit = pick(shapes);
+  const set = sample(pick(PATTERN_SETS), 4);
+  const len = unit.length * 2 + rnd(unit.length);
+  const seq = range(0, len).map((i) => set[unit.charCodeAt(i % unit.length) - 65]);
+  const ans = seq.pop();
+  const opts = [ans, ...sample(set.filter((x) => x !== ans), n - 1)];
+  return {
+    ask: 'What comes next?',
+    show: `<span class="seq seq--emo">${seq.map((x) => `<b>${x}</b>`).join('')}<i class="gap">?</i></span>`,
+    choices: shuffled(opts).map((x) => ({ html: `<span class="emo">${x}</span>`, label: x, ok: x === ans })),
+    explain: 'You found the pattern!',
+  };
+}
+
+const GROUPS = {
+  fruit: ['🍎', '🍌', '🍇', '🍓', '🍊', '🍐', '🍉', '🍒'],
+  vehicle: ['🚗', '🚌', '🚂', '✈️', '🚲', '🚀', '🚜', '🚁'],
+  animal: ['🐶', '🐱', '🐮', '🐷', '🐸', '🐵', '🦁', '🐰'],
+  clothes: ['👕', '👖', '🧦', '🧢', '👗', '🧥', '👟', '🧤'],
+  weather: ['☀️', '🌧️', '⛄', '🌈', '⚡', '☁️', '❄️'],
+  music: ['🎸', '🥁', '🎹', '🎺', '🎻', '🎷'],
+  sport: ['⚽', '🏀', '🏈', '⚾', '🎾', '🏐'],
+  sea: ['🐟', '🐙', '🦀', '🐬', '🐳', '🦈'],
+  bird: ['🐦', '🦆', '🦉', '🐧', '🦜', '🦢'],
+};
+const GROUP_NAMES = { fruit: 'fruits', vehicle: 'things that go', animal: 'animals', clothes: 'clothes', weather: 'weather', music: 'instruments', sport: 'balls', sea: 'sea creatures', bird: 'birds' };
+
+function qOdd(d, n) {
+  if (d >= 3 && Math.random() < 0.4) {
+    const even = Math.random() < 0.5;
+    const pool = range(2, 40).filter((x) => (x % 2 === 0) === even);
+    const odd = pick(range(2, 40).filter((x) => (x % 2 === 0) !== even));
+    const nums = [...sample(pool, n - 1), odd];
+    return {
+      ask: 'Which one does not belong?',
+      choices: shuffled(nums).map((x) => numChoice(x, odd)),
+      explain: `${odd} is ${even ? 'odd' : 'even'}. The others are ${even ? 'even' : 'odd'}.`,
+    };
+  }
+  const near = d >= 3 ? [['animal', 'sea'], ['animal', 'bird'], ['sea', 'bird'], ['sport', 'fruit']] : null;
+  const [g1, g2] = near ? pick(near) : sample(Object.keys(GROUPS), 2);
+  const same = sample(GROUPS[g1], n - 1);
+  const odd = pick(GROUPS[g2].filter((x) => !GROUPS[g1].includes(x)));
+  return {
+    ask: 'Which one does not belong?',
+    choices: shuffled([...same, odd]).map((x) => ({ html: `<span class="emo">${x}</span>`, label: x, ok: x === odd })),
+    explain: `The others are all ${GROUP_NAMES[g1]}!`,
+  };
+}
+
+const SEQUENCES = [
+  { items: [['🥚', 'egg'], ['🐣', 'hatching'], ['🐥', 'chick'], ['🐔', 'hen']], ages: [0, 2] },
+  { items: [['🌰', 'seed'], ['🌱', 'sprout'], ['🌿', 'plant'], ['🌻', 'flower']], ages: [0, 2] },
+  { items: [['🛏️', 'wake up'], ['🪥', 'brush your teeth'], ['🥣', 'eat breakfast'], ['🎒', 'go to school']], ages: [0, 2] },
+  { items: [['🛁', 'bath'], ['🪥', 'brush your teeth'], ['📖', 'bedtime story'], ['😴', 'sleep']], ages: [0, 2] },
+  { items: [['❄️', 'snow falls'], ['⚪', 'roll a big ball'], ['⛄', 'make a snowman']], ages: [0, 1] },
+  { items: [['🛒', 'buy the food'], ['🥣', 'mix it up'], ['♨️', 'bake it'], ['🎂', 'eat the cake']], ages: [1, 2] },
+  { items: [['👶', 'baby'], ['🧒', 'child'], ['🧑', 'grown-up'], ['🧓', 'grandparent']], ages: [1, 2] },
+  { items: [['🌅', 'morning'], ['☀️', 'midday'], ['🌇', 'evening'], ['🌙', 'night']], ages: [1, 2] },
+  { items: [['🌸', 'blossom'], ['🍏', 'little green apple'], ['🍎', 'big red apple'], ['🥧', 'apple pie']], ages: [1, 2] },
+  { items: [['☀️', 'the sun warms the sea'], ['☁️', 'clouds grow'], ['🌧️', 'rain falls'], ['🏞️', 'rivers run to the sea']], ages: [2, 2] },
+];
+
+function oSeq(d) {
+  const a = ageIdx();
+  const s = pick(SEQUENCES.filter((x) => a >= x.ages[0] && a <= x.ages[1]));
+  const items = d === 0 ? s.items.slice(0, 3) : s.items;
+  return {
+    ask: 'What happens first? Put them in order.',
+    tiles: items.map(([e, w]) => ({ html: `<span class="emo">${e}</span>`, value: w, label: w })),
+    answer: items.map(([, w]) => w),
+    speakEach: true,
+    explain: `${cap1(items.map(([, w]) => w).join(', then '))}.`,
+  };
+}
+
+/* ---------- Stories: short animated explanations ----------------
+   A scene is a background and a few pictures placed on it, each with
+   a movement that explains something — rain falls, the Earth turns, a
+   chick wobbles out of its egg. The child turns the page; nothing
+   plays on by itself. Each story ends with one question, because
+   remembering it out loud is what makes it stick. */
+
+const STORIES = [
+  { id: 'seed', title: 'How a seed grows', mark: '🌱', area: 'world', ages: [0, 2], scenes: [
+    { bg: 'garden', art: [['🌰', 50, 76, 2.4, 'pop']], say: 'This is a tiny seed. We plant it in the soil.' },
+    { bg: 'garden', art: [['☁️', 42, 16, 4.5, 'drift'], ['💧', 34, 34, 1.6, 'fall'], ['💧', 48, 30, 1.6, 'fall d2'], ['💧', 60, 36, 1.6, 'fall d3'], ['🌰', 50, 76, 2.4]], say: 'The rain gives the seed a drink of water.' },
+    { bg: 'garden', art: [['☀️', 80, 18, 4.5, 'spin'], ['🌰', 50, 76, 2.4, 'wobble']], say: 'The warm sun shines. The seed wakes up!' },
+    { bg: 'garden', art: [['☀️', 80, 18, 4], ['🌱', 50, 70, 3.6, 'grow']], say: 'A little sprout pokes up out of the soil.' },
+    { bg: 'garden', art: [['☀️', 82, 16, 4], ['🌻', 50, 52, 7.5, 'grow']], say: 'Day by day it grows tall, and opens into a flower!' },
+    { bg: 'garden', art: [['🌻', 50, 52, 7.5], ['🐝', 30, 34, 2.6, 'fly']], say: 'Buzz! A bee comes to visit the flower.' },
+  ], check: { ask: 'What does a seed need to grow?', choices: [['💧☀️', 'Water and sun', 1], ['🍭', 'Sweets', 0], ['📺', 'Television', 0]] } },
+  { id: 'chick', title: 'From egg to chicken', mark: '🐣', area: 'world', ages: [0, 2], scenes: [
+    { bg: 'garden', art: [['🐔', 44, 58, 5.5, 'bob'], ['🥚', 64, 74, 2.2]], say: 'A mother hen sits on her egg to keep it warm.' },
+    { bg: 'garden', art: [['🥚', 50, 62, 6, 'wobble']], say: 'Wiggle, wiggle! Something is moving inside the egg.' },
+    { bg: 'garden', art: [['🐣', 50, 60, 6, 'pop']], say: 'Crack! A baby chick hatches out.' },
+    { bg: 'garden', art: [['🐥', 40, 66, 3.8, 'hop'], ['🌾', 70, 66, 3.4, 'sway']], say: 'The little chick eats and grows bigger every day.' },
+    { bg: 'garden', art: [['🐔', 50, 58, 6.5, 'pop']], say: 'Now it is a hen. One day she will lay an egg too!' },
+  ], check: { ask: 'What hatches out of a hen’s egg?', choices: [['🐣', 'A chick', 1], ['🐶', 'A puppy', 0], ['🍎', 'An apple', 0]] } },
+  { id: 'hands', title: 'Washing our hands', mark: '🧼', area: 'body', ages: [0, 1], scenes: [
+    { bg: 'home', art: [['✋', 50, 56, 6.5], ['🦠', 36, 44, 1.8, 'wobble'], ['🦠', 62, 60, 1.6, 'wobble d2']], say: 'Germs are tiny. Too tiny to see! Some can make us poorly.' },
+    { bg: 'home', art: [['🚰', 50, 28, 5], ['💧', 47, 50, 1.6, 'fall'], ['💧', 53, 54, 1.6, 'fall d2']], say: 'First, wet your hands with water.' },
+    { bg: 'home', art: [['🧼', 40, 60, 4.2, 'wobble'], ['🫧', 60, 46, 2.4, 'rise'], ['🫧', 70, 58, 1.8, 'rise d2']], say: 'Rub them with soap until they are all bubbly. Fingers and thumbs too!' },
+    { bg: 'home', art: [['🎂', 50, 54, 5, 'bob'], ['🎵', 30, 40, 2.4, 'rise'], ['🎶', 70, 44, 2.4, 'rise d2']], say: 'Scrub while you sing Happy Birthday twice.' },
+    { bg: 'home', art: [['✋', 40, 56, 5, 'pop'], ['🤚', 62, 56, 5, 'pop d2'], ['✨', 52, 32, 2.6, 'twinkle']], say: 'Rinse the bubbles away and dry your hands. All clean!' },
+  ], check: { ask: 'What helps wash germs away?', choices: [['🧼', 'Soap and water', 1], ['🍫', 'Chocolate', 0], ['🧸', 'A teddy', 0]] } },
+  { id: 'kind', title: 'Being a good friend', mark: '💛', area: 'heart', ages: [0, 2], scenes: [
+    { bg: 'garden', art: [['😢', 50, 54, 6.5, 'bob'], ['🧱', 26, 72, 2.4], ['🧱', 76, 74, 2.2]], say: 'Oh no. Sam’s tower fell down, and Sam feels sad.' },
+    { bg: 'garden', art: [['🤔', 50, 54, 6.5, 'wobble']], say: 'How can we help a friend who feels sad?' },
+    { bg: 'garden', art: [['🤗', 36, 54, 5.5, 'pop'], ['🧸', 66, 58, 4.5, 'pop d2']], say: 'We can give a hug, or share a toy.' },
+    { bg: 'garden', art: [['💬', 40, 32, 4.5, 'pop'], ['🙂', 60, 60, 5]], say: 'We can say kind words. Are you OK? Let’s build it again together!' },
+    { bg: 'garden', art: [['😊', 50, 54, 7, 'pop'], ['💛', 74, 28, 3, 'rise']], say: 'Now Sam feels happy again. Being kind makes everyone feel good!' },
+  ], check: { ask: 'Your friend is sad. What could you do?', choices: [['🤗', 'Give a hug', 1], ['😠', 'Shout', 0], ['🙈', 'Hide', 0]] } },
+  { id: 'night', title: 'Day and night', mark: '🌍', area: 'world', ages: [1, 2], scenes: [
+    { bg: 'space', art: [['☀️', 18, 48, 6.5, 'glow'], ['🌍', 70, 50, 6, 'turn']], say: 'The Earth is a giant ball, and it is always slowly turning.' },
+    { bg: 'sky', art: [['☀️', 50, 22, 5, 'glow'], ['🏠', 50, 74, 4], ['🌳', 24, 72, 4], ['🐦', 72, 36, 2.2, 'fly']], say: 'When our side of the Earth faces the Sun, it is daytime.' },
+    { bg: 'night', art: [['🌙', 72, 22, 4, 'glow'], ['⭐', 24, 18, 1.8, 'twinkle'], ['⭐', 44, 30, 1.4, 'twinkle d2'], ['🏠', 50, 74, 4], ['🦉', 24, 62, 3]], say: 'When our side turns away from the Sun, it gets dark. It is night time.' },
+    { bg: 'space', art: [['☀️', 18, 48, 6.5, 'glow'], ['🌍', 70, 50, 6, 'turn']], say: 'One whole turn takes a day and a night. That is 24 hours!' },
+  ], check: { ask: 'Why does it get dark at night?', choices: [['🌍', 'Our side of Earth turns away from the Sun', 1], ['😴', 'The Sun goes to sleep', 0], ['☁️', 'A cloud covers the sky', 0]] } },
+  { id: 'water', title: 'Where rain comes from', mark: '🌧️', area: 'world', ages: [1, 2], scenes: [
+    { bg: 'sea', art: [['☀️', 80, 18, 4.5, 'glow'], ['🌊', 30, 78, 4, 'bob'], ['🌊', 64, 80, 4, 'bob d2']], say: 'The Sun warms the water in the sea.' },
+    { bg: 'sea', art: [['☀️', 80, 18, 4.5], ['💨', 38, 56, 2.6, 'rise'], ['💨', 58, 60, 2.6, 'rise d2'], ['🌊', 46, 82, 4]], say: 'Tiny drops of water float up into the sky. They are too small to see!' },
+    { bg: 'sky', art: [['☁️', 34, 26, 5.5, 'drift'], ['☁️', 66, 22, 4.5, 'drift d2']], say: 'High up, the drops join together and make clouds.' },
+    { bg: 'sky', art: [['🌧️', 50, 24, 6], ['💧', 40, 52, 1.6, 'fall'], ['💧', 56, 56, 1.6, 'fall d2'], ['💧', 48, 62, 1.6, 'fall d3']], say: 'When the clouds get heavy, the water falls as rain.' },
+    { bg: 'garden', art: [['🏞️', 50, 56, 7, 'pop']], say: 'The rain runs into rivers, and rivers run back to the sea. Then it all starts again!' },
+  ], check: { ask: 'Where does rain come from?', choices: [['☁️', 'Clouds', 1], ['🌳', 'Trees', 0], ['🏠', 'Houses', 0]] } },
+  { id: 'space', title: 'The Sun and the planets', mark: '🪐', area: 'world', ages: [2, 2], scenes: [
+    { bg: 'space', art: [['☀️', 50, 50, 8, 'glow']], say: 'The Sun is a star: a giant ball of hot, glowing gas.' },
+    { bg: 'space', art: [['☀️', 50, 50, 4.5, 'glow'], ['🌍', 50, 50, 2.2, 'orbit']], say: 'Eight planets travel round and round the Sun. Our Earth is the third one from the Sun.' },
+    { bg: 'space', art: [['🪐', 50, 50, 8, 'turn']], say: 'Saturn has beautiful rings, made of ice and rock.' },
+    { bg: 'space', art: [['🟠', 50, 50, 9, 'glow'], ['🌍', 82, 30, 1.2]], say: 'Jupiter is the biggest planet. More than a thousand Earths could fit inside it!' },
+    { bg: 'space', art: [['🔴', 40, 54, 5], ['🚀', 70, 36, 3, 'fly']], say: 'Mars is called the Red Planet. Robots are exploring it right now.' },
+    { bg: 'space', art: [['🌍', 50, 50, 7, 'turn'], ['🌙', 78, 28, 2.6]], say: 'Earth is the only planet we know with plants, animals and people. Let’s look after it!' },
+  ], check: { ask: 'Which planet is the biggest?', choices: [['🟠', 'Jupiter', 1], ['🌍', 'Earth', 0], ['🔴', 'Mars', 0]] } },
+];
+
+/* ---------- Make, play music, calm down, move -------------------- */
+
+const DRAW_COLORS = ['#21252C', '#E24A3F', '#F2A122', '#FFD43B', '#34A05B', '#2E6BD4', '#8B4FCF', '#F06BA8', '#8A5A2B'];
+const STAMPS = ['⭐', '❤️', '🌸', '🐱', '☀️', '🌈', '🦋', '🚗'];
+const DRAW_IDEAS = [
+  'a fish wearing a hat', 'your family', 'a monster who loves vegetables', 'your dream house', 'a rocket going to the Moon',
+  'a rainbow cat', 'your favourite food', 'a tree with a face', 'a robot friend', 'the sea full of fish', 'a dragon having a picnic',
+  'what you did today', 'a car that can fly', 'your best friend', 'a garden of giant flowers', 'the weather today',
+];
+
+const DICE = {
+  who: [['🐉', 'a dragon'], ['🐱', 'a cat'], ['🤖', 'a robot'], ['🦖', 'a dinosaur'], ['🐧', 'a penguin'], ['👩‍🚀', 'an astronaut'],
+    ['🧙', 'a wizard'], ['🐻', 'a bear'], ['🦄', 'a unicorn'], ['🐢', 'a turtle'], ['👻', 'a friendly ghost'], ['🐭', 'a mouse']],
+  where: [['🏖️', 'at the beach'], ['🌲', 'in the forest'], ['🚀', 'in space'], ['🏫', 'at school'], ['🏰', 'in a castle'],
+    ['🌊', 'under the sea'], ['🏔️', 'on a mountain'], ['🎪', 'at the circus'], ['🏙️', 'in a big city'], ['🌋', 'near a volcano']],
+  what: [['🎈', 'lost a balloon'], ['🍰', 'found a giant cake'], ['🗝️', 'found a magic key'], ['🌧️', 'got caught in the rain'],
+    ['🎁', 'got a surprise present'], ['🐛', 'made a new friend'], ['🎵', 'heard strange music'], ['🥚', 'found a huge egg'],
+    ['⭐', 'caught a falling star'], ['🧦', 'lost one sock']],
+};
+
+/* [prompt, youngest age, oldest age] */
+const WHAT_IFS = [
+  ['Name things that are yellow!', 0, 1], ['What can you do with a ball?', 0, 1], ['What sounds does a farm make?', 0, 1],
+  ['What would you pack for a picnic?', 0, 2], ['Name animals that can swim!', 0, 1], ['What makes you laugh?', 0, 2],
+  ['What if animals could talk? What would they say?', 1, 2], ['What would you take to the Moon?', 1, 2],
+  ['How many ways can you use a spoon?', 1, 2], ['What if it rained jelly?', 1, 2], ['What would you do if you were tiny like an ant?', 1, 2],
+  ['What could you build with a big cardboard box?', 1, 2], ['Invent a new animal. What can it do?', 1, 2],
+  ['Invent a machine that helps at home. What does it do?', 2, 2], ['What would happen if there was no gravity for a day?', 2, 2],
+  ['If you ran the school for a day, what would you change?', 2, 2], ['Think of ways we could save water.', 2, 2],
+  ['How could you cheer up a friend who is sad?', 1, 2], ['What would a perfect playground have in it?', 1, 2],
+];
+
+const NOTES = [261.63, 293.66, 329.63, 349.23, 392, 440, 493.88, 523.25];
+const NOTE_NAMES = ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C'];
+/* Old songs, long out of copyright, and short — a child finishes one. */
+const SONGS = [
+  { id: 'buns', title: 'Hot Cross Buns', mark: '🥯', notes: [2, 1, 0, 2, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 1, 0] },
+  { id: 'boat', title: 'Row, Row, Row Your Boat', mark: '🚣', notes: [0, 0, 0, 1, 2, 2, 1, 2, 3, 4] },
+  { id: 'star', title: 'Twinkle, Twinkle, Little Star', mark: '⭐', notes: [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0] },
+  { id: 'lamb', title: 'Mary Had a Little Lamb', mark: '🐑', notes: [2, 1, 0, 1, 2, 2, 2, 1, 1, 1, 2, 4, 4] },
+];
+
+const MOVES = [
+  ['🐸', 'Jump like a frog!', 5], ['🙆', 'Touch your toes!', 3], ['🌳', 'Stretch up tall like a tree!', 5],
+  ['🍮', 'Wiggle like a jelly!', 5], ['💂', 'March on the spot!', 10], ['🦩', 'Stand on one foot like a flamingo!', 5],
+  ['🦋', 'Flap your arms like a butterfly!', 6], ['🌀', 'Spin round slowly, then freeze!', 3],
+];
+
+const FEEL_TALK = {
+  happy: ['Yay! I love seeing you happy.', 'Tell your grown-up what made you happy today!'],
+  sad: ['It’s OK to feel sad. Everybody does sometimes.', 'A cuddle, or talking to a grown-up, can help.'],
+  angry: ['Feeling angry is OK. Hurting is not.', 'Let’s take some big slow breaths together.'],
+  scared: ['Feeling scared is OK. You are safe.', 'Tell a grown-up what feels scary. They can help.'],
+  surprised: ['Wow! Did something surprise you?', 'Tell your grown-up all about it!'],
+  sleepy: ['Yawn! Feeling sleepy?', 'Maybe it is time for a rest, or a quiet story.'],
+  silly: ['Hee hee! Being silly is fun!', 'Let’s do a silly dance. Wiggle, wiggle!'],
+};
+
+/* [what to do, picture, garden bed, youngest age, oldest age] */
+const QUESTS = [
+  ['Find something red, something blue and something yellow.', '🎨', 'art', 0, 1],
+  ['Find 3 soft things. Give them a gentle squeeze!', '🧸', 'world', 0, 1],
+  ['Count the shoes by the door.', '👟', 'maths', 0, 1],
+  ['Jump like a frog, 5 times!', '🐸', 'body', 0, 1],
+  ['Give someone you love a big hug.', '🤗', 'heart', 0, 2],
+  ['Find something round, like a circle.', '⚪', 'maths', 0, 1],
+  ['Look out of the window. What is the weather like?', '🌦️', 'world', 0, 2],
+  ['Sing your favourite song to a grown-up.', '🎤', 'art', 0, 1],
+  ['Find the first letter of your name in a book.', '📖', 'words', 0, 1],
+  ['Help tidy up 5 toys.', '🧺', 'heart', 0, 1],
+  ['Make an animal noise. Can your grown-up guess the animal?', '🐮', 'talk', 0, 1],
+  ['Stand on one foot and count to 5.', '🦩', 'body', 0, 1],
+  ['Find 5 things that start with the letter S.', '🔤', 'words', 1, 2],
+  ['Count the spoons and the forks. Which is more?', '🥄', 'maths', 1, 1],
+  ['Find a leaf or a flower. What colour is it?', '🍃', 'world', 1, 2],
+  ['Draw a picture for someone and give it to them.', '🖍️', 'art', 1, 2],
+  ['Tell your grown-up 3 things you are thankful for.', '💛', 'heart', 1, 2],
+  ['Make a pattern with toys: car, block, car, block…', '🧩', 'maths', 1, 1],
+  ['Help set the table. How many plates do you need?', '🍽️', 'maths', 1, 2],
+  ['Find something that floats in the bath or the sink.', '🛁', 'world', 1, 1],
+  ['Tell a story about your favourite toy.', '🧸', 'talk', 1, 1],
+  ['Do 10 star jumps!', '⭐', 'body', 1, 2],
+  ['Ask someone: what is your favourite animal, and why?', '🗣️', 'talk', 1, 2],
+  ['Measure your bed with your hands. How many hands long is it?', '✋', 'maths', 2, 2],
+  ['Find 3 things made of wood, 3 of metal and 3 of plastic.', '🪵', 'world', 2, 2],
+  ['Write a kind note and hide it for someone to find.', '💌', 'heart', 2, 2],
+  ['Make up a dance with 4 moves and teach it to someone.', '💃', 'body', 2, 2],
+  ['Find 5 words that rhyme with “day”.', '📚', 'words', 2, 2],
+  ['Plan a healthy snack and help to make it.', '🥕', 'world', 2, 2],
+  ['Tonight, look for the Moon. What shape is it?', '🌙', 'world', 1, 2],
+  ['Ask a grown-up what they played when they were little.', '🎙️', 'talk', 2, 2],
+  ['Build the tallest tower you can. Count the blocks.', '🧱', 'maths', 1, 2],
+  ['Make music with pots and spoons. Clap a rhythm for someone to copy.', '🥁', 'art', 1, 2],
+];
+
+/* ---------- Topics and their activities ------------------------ */
+
+const TOPICS = {
+  maths: { title: 'Maths', mark: '🔢', c: '--m2', area: 'maths', hint: 'Count, add, take away, and spot the patterns.' },
+  reading: { title: 'Reading', mark: '📖', c: '--m1', area: 'words', hint: 'Sounds, rhymes, spelling and reading.' },
+  science: { title: 'Science', mark: '🔬', c: '--m3', area: 'world', hint: 'Find out how the world works.' },
+  puzzles: { title: 'Puzzles', mark: '🧩', c: '--m4', area: 'maths', hint: 'Patterns, pairs and thinking games.' },
+  stories: { title: 'Stories', mark: '📚', c: '--m5', area: 'world', hint: 'Watch, listen, then answer a question.' },
+  create: { title: 'Create', mark: '🎨', c: '--m6', area: 'art', hint: 'Draw, make up stories and dream up ideas.' },
+  music: { title: 'Music', mark: '🎵', c: '--m1', area: 'art', hint: 'Play the xylophone, learn a song, copy Pip.' },
+  calm: { title: 'Calm & move', mark: '🫧', c: '--m6', area: 'heart', hint: 'Breathe, talk about feelings, and wiggle.' },
+};
+
+/* `ages` is [youngest, oldest] as an index into AGES; `dmin`/`dmax`
+   clamp the difficulty a generator is asked for. */
+const ACTIVITIES = [
+  { id: 'count', topic: 'maths', title: 'Counting', mark: '🍎', ages: [0, 1], dmax: 2, make: qCount },
+  { id: 'more', topic: 'maths', title: 'More or fewer', mark: '⚖️', ages: [0, 2], make: qMore },
+  { id: 'add', topic: 'maths', title: 'Adding', mark: '➕', ages: [1, 2], dmin: 1, make: qAdd },
+  { id: 'take', topic: 'maths', title: 'Taking away', mark: '➖', ages: [1, 2], dmin: 1, make: qTake },
+  { id: 'missing', topic: 'maths', title: 'Missing numbers', mark: '🔢', ages: [0, 2], make: qMissing },
+  { id: 'line', topic: 'maths', title: 'Number line', mark: '📏', ages: [0, 2], type: 'order', make: oNumbers },
+  { id: 'clock', topic: 'maths', title: 'Tell the time', mark: '🕒', ages: [1, 2], dmin: 2, make: qClock },
+  { id: 'times', topic: 'maths', title: 'Times tables', mark: '✖️', ages: [2, 2], dmin: 3, make: qTimes },
+  { id: 'frac', topic: 'maths', title: 'Fractions', mark: '🍕', ages: [2, 2], dmin: 3, make: qFraction },
+
+  { id: 'sounds1', topic: 'reading', title: 'First sounds', mark: '👂', ages: [0, 2], dmax: 2, make: qSound },
+  { id: 'rhyme', topic: 'reading', title: 'Rhymes', mark: '🎩', ages: [0, 2], make: qRhyme },
+  { id: 'abc', topic: 'reading', title: 'ABC order', mark: '🔠', ages: [0, 2], type: 'order', make: oAbc },
+  { id: 'spell', topic: 'reading', title: 'Spell it', mark: '✍️', ages: [1, 2], dmin: 1, type: 'order', make: oSpell },
+  { id: 'read', topic: 'reading', title: 'Read and find', mark: '👀', ages: [1, 2], make: qRead },
+  { id: 'gap', topic: 'reading', title: 'Missing letter', mark: '🔤', ages: [1, 2], make: qGap },
+
+  { id: 'weather', topic: 'science', title: 'Weather', mark: '☂️', ages: [0, 1], make: qWeather },
+  { id: 'homes', topic: 'science', title: 'Animal homes', mark: '🏝️', ages: [0, 2], make: qHome },
+  { id: 'float', topic: 'science', title: 'Float or sink', mark: '🛁', ages: [0, 2], make: qFloat },
+  { id: 'alive', topic: 'science', title: 'Alive or not', mark: '🌱', ages: [0, 2], make: qAlive },
+  { id: 'food', topic: 'science', title: 'Good food', mark: '🥦', ages: [0, 2], make: qFood },
+  { id: 'facts', topic: 'science', title: 'Fact finder', mark: '🔭', ages: [1, 2], make: qFacts },
+
+  { id: 'pattern', topic: 'puzzles', title: 'Patterns', mark: '🔁', ages: [0, 2], make: qPattern },
+  { id: 'odd', topic: 'puzzles', title: 'Odd one out', mark: '🤔', ages: [0, 2], make: qOdd },
+  { id: 'memory', topic: 'puzzles', title: 'Pairs', mark: '🎴', ages: [0, 2], type: 'memory' },
+  { id: 'order', topic: 'puzzles', title: 'What comes first?', mark: '🪜', ages: [0, 2], type: 'order', make: oSeq },
+
+  ...STORIES.map((s) => ({ id: `story-${s.id}`, topic: 'stories', title: s.title, mark: s.mark, ages: s.ages, area: s.area, type: 'story', story: s })),
+
+  { id: 'draw', topic: 'create', title: 'Draw', mark: '🖍️', ages: [0, 2], type: 'draw' },
+  { id: 'dice', topic: 'create', title: 'Story dice', mark: '🎲', ages: [0, 2], type: 'dice', area: 'talk' },
+  { id: 'whatif', topic: 'create', title: 'Big ideas', mark: '💡', ages: [0, 2], type: 'whatif', area: 'talk' },
+
+  { id: 'xylo', topic: 'music', title: 'Xylophone', mark: '🎹', ages: [0, 2], type: 'music', mode: 'free' },
+  { id: 'songs', topic: 'music', title: 'Learn a song', mark: '🎼', ages: [0, 2], type: 'music', mode: 'songs' },
+  { id: 'echo', topic: 'music', title: 'Copy Pip', mark: '🦜', ages: [0, 2], type: 'music', mode: 'echo' },
+
+  { id: 'breathe', topic: 'calm', title: 'Breathe', mark: '🌸', ages: [0, 2], type: 'breathe' },
+  { id: 'feel', topic: 'calm', title: 'How do I feel?', mark: '💗', ages: [0, 2], type: 'feel' },
+  { id: 'wiggle', topic: 'calm', title: 'Wiggle', mark: '🤸', ages: [0, 2], type: 'wiggle', area: 'body' },
+].map((a) => ({ type: 'quiz', area: TOPICS[a.topic].area, ...a }));
+
+const ACT = Object.fromEntries(ACTIVITIES.map((a) => [a.id, a]));
+const fits = (def) => ageIdx() >= def.ages[0] && ageIdx() <= def.ages[1];
+
+/* Where a child of this age starts, nudged up a step after a game
+   that was nearly all right first time, and back down after one that
+   was mostly guesses — so it stays just hard enough. */
+function diffFor(def) {
+  const lv = (J.acts[def.id] && J.acts[def.id].lv) || 0;
+  return Math.max(def.dmin ?? 0, Math.min(def.dmax ?? 4, age().base + lv));
+}
+
+function recordSet(def, q, r) {
+  const s = J.acts[def.id] || (J.acts[def.id] = { n: 0, q: 0, r: 0, lv: 0, t: '' });
+  s.n += 1;
+  s.q += q;
+  s.r += r;
+  s.t = dayKey();
+  if (q) {
+    const acc = r / q;
+    if (acc >= 0.85) s.lv = Math.min(2, s.lv + 1);
+    else if (acc < 0.5) s.lv = Math.max(-1, s.lv - 1);
+    if (r === q) J.perfect += 1;
+  }
+  return s;
+}
+
+function accuracy(id) {
+  const s = J.acts[id];
+  return s && s.q ? s.r / s.q : null;
+}
+
+/* ---------- Stickers -------------------------------------------
+   Each says what it is for, and the ones not earned yet say how to
+   earn them. A sticker is information — "you met every colour" — not
+   a slot machine, so there are no random ones. */
+
+const seenAll = (list) => list.every((it) => state.seen.has(it.id));
+const seenCount = (list) => list.filter((it) => state.seen.has(it.id)).length;
+const setsIn = (topic) => ACTIVITIES.filter((a) => a.topic === topic).reduce((s, a) => s + ((J.acts[a.id] && J.acts[a.id].n) || 0), 0);
+
+const STICKERS = [
+  ['star1', '⭐', 'First star', 'Earn your first star.', () => state.stars >= 1],
+  ['star50', '🌟', 'Star catcher', 'Earn 50 stars.', () => state.stars >= 50],
+  ['star200', '💫', 'Superstar', 'Earn 200 stars.', () => state.stars >= 200],
+  ['abc', '🔤', 'Letter explorer', 'Meet all 26 English letters.', () => seenAll(LETTERS_BY_LANG.en)],
+  ['count', '🔢', 'Counting champ', 'Meet all 20 numbers.', () => LANG_CODES.some((c) => seenAll(NUMBERS_BY_LANG[c]))],
+  ['rainbow', '🌈', 'Rainbow maker', 'Meet every colour.', () => seenAll(colorItems)],
+  ['shapes', '🔷', 'Shape spotter', 'Meet every shape.', () => seenAll(shapeItems)],
+  ['zoo', '🦁', 'Zoo keeper', 'Meet 20 animals and birds.', () => seenCount([...animalItems, ...birdItems]) >= 20],
+  ['langs', '🌍', 'World talker', 'Meet letters in two languages.', () => LANG_CODES.filter((c) => LETTERS_BY_LANG[c].some((it) => state.seen.has(it.id))).length >= 2],
+  ['maths', '🧮', 'Maths whizz', 'Finish 5 maths games.', () => setsIn('maths') >= 5],
+  ['reader', '📚', 'Word wizard', 'Finish 5 reading games.', () => setsIn('reading') >= 5],
+  ['science', '🔬', 'Young scientist', 'Finish 5 science games.', () => setsIn('science') >= 5],
+  ['puzzle', '🧩', 'Puzzle master', 'Finish 5 puzzles.', () => setsIn('puzzles') >= 5],
+  ['perfect', '🎯', 'Bullseye', 'Get every answer right first time in a game.', () => J.perfect >= 1],
+  ['story', '📖', 'Story lover', 'Watch 3 stories.', () => J.stories.length >= 3],
+  ['kind', '💛', 'Kind heart', 'Watch “Being a good friend”.', () => J.stories.includes('kind')],
+  ['artist', '🎨', 'Artist', 'Put a drawing on the fridge.', () => J.drawings >= 1],
+  ['music', '🎵', 'Music maker', 'Play a whole song.', () => J.songs >= 1],
+  ['ideas', '💡', 'Big thinker', 'Share 10 ideas.', () => J.ideas >= 10],
+  ['calm', '🫧', 'Calm cloud', 'Do the breathing.', () => J.calm >= 1],
+  ['wiggle', '🤸', 'Wiggle star', 'Do 3 wiggles.', () => J.wiggles >= 3],
+  ['quest', '🧭', 'Explorer', 'Do a real-world quest.', () => J.quests >= 1],
+  ['quest10', '🗺️', 'Adventurer', 'Do 10 real-world quests.', () => J.quests >= 10],
+  ['adv', '🏆', 'Adventure hero', 'Finish a whole day’s adventure.', () => J.advDone >= 1],
+  ['sun3', '☀️', 'Sunny days', 'Play on 3 different days.', () => J.days.length >= 3],
+  ['sun10', '🌞', 'Sunshine club', 'Play on 10 different days.', () => J.days.length >= 10],
+  ['bloom', '🌻', 'Green fingers', 'Grow a flower in your garden.', () => AREAS.some((a) => stageOf(areaPoints(a.id)) >= 4)],
+];
+
+const toastQueue = [];
+let toastBusy = false;
+
+/* Quietly at start-up: a board that already earned some before the
+   sticker book existed has them waiting in it, and the first sound
+   still waits for the first tap. */
+function checkStickers({ quiet = false } = {}) {
+  let changed = false;
+  STICKERS.forEach(([id, e, name, , test]) => {
+    if (J.stickers[id]) return;
+    let ok = false;
+    try { ok = test(); } catch { ok = false; }
+    if (!ok) return;
+    J.stickers[id] = dayKey();
+    changed = true;
+    if (!quiet) toastQueue.push([e, name]);
+  });
+  if (changed) saveJourney();
+  if (!quiet) runToasts();
+}
+
+function runToasts() {
+  if (toastBusy || !toastQueue.length) return;
+  toastBusy = true;
+  const [e, name] = toastQueue.shift();
+  const t = mk('button', 'toast', `<span class="toast-emo" aria-hidden="true">${e}</span><span class="toast-text"><small>New sticker!</small><b>${name}</b></span>`);
+  t.setAttribute('aria-live', 'polite');
+  document.body.appendChild(t);
+  sfx.sticker();
+  const done = () => {
+    if (t.classList.contains('is-leaving')) return;
+    t.classList.add('is-leaving');
+    setTimeout(() => { t.remove(); toastBusy = false; runToasts(); }, 320);
+  };
+  t.addEventListener('click', () => { sfx.pop(); done(); });
+  setTimeout(done, 3200);
+}
+
+/* Called by addStar: every star is also a day played, and maybe a
+   sticker. */
+function onStar() {
+  touchDay();
+  checkStickers();
+}
+
+/* ---------- The topic screens ----------------------------------- */
+
+function topicSection(topic) {
+  const sec = el(`screen-${topic}`);
+  if (sec.dataset.built) return sec;
+  sec.dataset.built = '1';
+  const T = TOPICS[topic];
+  const head = mk('div', 'topic-head');
+  head.style.setProperty('--c', `var(${T.c})`);
+  head.innerHTML = `<span class="topic-mark" aria-hidden="true">${T.mark}</span>
+    <span class="topic-text"><span class="topic-title">${T.title}</span><span class="topic-hint">${T.hint}</span></span>
+    <span class="age-chip"></span>`;
+  const menu = mk('div', 'act-menu');
+  menu.setAttribute('role', 'group');
+  menu.setAttribute('aria-label', `${T.title} games`);
+  const stage = mk('div', 'act-stage');
+  sec.append(head, menu, stage);
+  menu.addEventListener('click', (e) => {
+    const b = e.target.closest('.act-card');
+    if (!b) return;
+    sfx.pop();
+    navigate({ screen: topic, sub: b.dataset.act });
+  });
+  return sec;
+}
+
+function masteryStars(id) {
+  const s = J.acts[id];
+  if (!s || !s.n) return 0;
+  const acc = s.q ? s.r / s.q : 1;
+  return acc >= 0.9 && s.n >= 2 ? 3 : acc >= 0.7 ? 2 : 1;
+}
+
+function renderTopicMenu(topic) {
+  const sec = topicSection(topic);
+  sec.querySelector('.age-chip').textContent = `Ages ${age().label}`;
+  const list = ACTIVITIES.filter((a) => a.topic === topic && fits(a));
+  sec.querySelector('.act-menu').replaceChildren(...list.map((a, i) => {
+    const b = mk('button', 'act-card');
+    b.dataset.act = a.id;
+    b.style.setProperty('--c', `var(${PALETTE[(i + 1) % PALETTE.length]})`);
+    b.setAttribute('aria-label', a.title);
+    const k = masteryStars(a.id);
+    const played = J.acts[a.id] && J.acts[a.id].n;
+    b.innerHTML = `<span class="act-mark" aria-hidden="true">${a.mark}</span>
+      <span class="menu-label" aria-hidden="true">${a.title}</span>
+      <span class="act-stars" aria-hidden="true">${played ? '★'.repeat(k) + '☆'.repeat(3 - k) : '<i>New!</i>'}</span>`;
+    return b;
+  }));
+}
+
+/* ---------- Running an activity --------------------------------- */
+
+function later(run, fn, ms) {
+  const id = setTimeout(() => { if (state.act === run && !run.ended) fn(); }, ms);
+  run.timers.push(id);
+}
+
+function stopActivity() {
+  const run = state.act;
+  if (!run) return;
+  run.timers.forEach(clearTimeout);
+  if (run.stop) run.stop();
+  state.act = null;
+}
+
+/* Between questions, a child is in the middle of something; on the end
+   card, a menu or a shelf, they are not. The rest screen and the wiggle
+   break wait for the second. */
+const activityRunning = () => !!(state.act && !state.act.ended);
+
+function setActivity(topic, id) {
+  const sec = topicSection(topic);
+  stopActivity();
+  sec.classList.toggle('is-menu', !id || !ACT[id]);
+  el('board').scrollTop = 0;
+  if (!id || !ACT[id]) {
+    renderTopicMenu(topic);
+    return;
+  }
+  startActivity(ACT[id], sec.querySelector('.act-stage'));
+}
+
+function startActivity(def, stage) {
+  stopActivity();
+  hush();
+  const a = age();
+  const run = {
+    def, stage, timers: [], stars: 0, round: 0, q: 0, r: 0, ended: false,
+    d: diffFor(def), n: a.choices,
+    total: def.type === 'order' ? (ageIdx() === 0 ? 3 : 4) : a.rounds,
+  };
+  state.act = run;
+  stage.replaceChildren();
+  stage.className = `act-stage act-stage--${def.type}`;
+  touchDay();
+  ({
+    quiz: startQuiz, order: startOrder, memory: startMemory, story: startStory, draw: startDraw,
+    dice: startDice, whatif: startWhatIf, music: startMusic, breathe: startBreathe, feel: startFeel, wiggle: startWiggle,
+  })[def.type](run);
+}
+
+function actDots(run, box) {
+  box.replaceChildren(...range(1, run.total).map((i) => mk('span', 'dot' + (i <= run.round ? ' is-done' : ''))));
+}
+
+function mindsetLine(q, r) {
+  if (!q) return 'You made something wonderful.';
+  if (r === q) return 'Every one right first time! Your brain is buzzing!';
+  if (r / q >= 0.7) return 'Great thinking! You are getting really good at this.';
+  return 'You kept on trying, and that is how brains grow strong!';
+}
+
+/* The end of a game, a story, a drawing: the stars, the garden bed it
+   watered, the adventure step it ticked, and maybe a sticker. */
+function complete(run, o = {}) {
+  const def = run.def;
+  const before = (J.acts[def.id] && J.acts[def.id].lv) || 0;
+  const s = recordSet(def, o.q || 0, o.r || 0);
+  for (let i = 0; i < (o.stars || 0); i++) { addStar(); run.stars += 1; }
+  grow(def.area, o.pts ?? Math.max(2, (o.r || 0) + 1));
+  if (state.advStep != null) {
+    const adv = adventure();
+    const st = adv.steps[state.advStep];
+    if (st && st.kind === 'act' && st.id === def.id) adv.done[state.advStep] = true;
+  }
+  saveJourney();
+  checkStickers();
+  if (!o.keep) {
+    run.ended = true;
+    showEnd(run, { ...o, levelUp: s.lv > before });
+  }
+  if (restDue) setTimeout(() => checkLimits(), 2500);
+}
+
+function showEnd(run, o) {
+  const step = state.advStep != null ? adventure().steps[state.advStep] : null;
+  const fromAdv = !!(step && step.id === run.def.id);
+  const title = o.title || pick(['You did it!', 'Brilliant!', 'Amazing!', 'Super work!']);
+  const line = o.line || mindsetLine(o.q, o.r);
+  const card = mk('div', 'end-card');
+  const pip = makePip('cheer');
+  card.append(pip, mk('h2', 'end-title', title), mk('p', 'end-line', line));
+  if (run.stars) card.append(mk('p', 'end-stars', `+${run.stars} <span aria-hidden="true">★</span><span class="sr-only">stars</span>`));
+  if (o.levelUp) card.append(mk('p', 'end-chip', '⬆️ Next time it gets a little trickier!'));
+  const again = mk('button', fromAdv ? 'soft-btn' : 'big-btn', run.def.type === 'story' ? 'Watch again' : 'Play again');
+  const back = mk('button', fromAdv ? 'big-btn' : 'soft-btn', fromAdv ? 'Back to my adventure ➜' : 'Choose another');
+  again.addEventListener('click', () => { sfx.pop(); startActivity(run.def, run.stage); });
+  back.addEventListener('click', () => { sfx.pop(); goBack(); });
+  card.append(...(fromAdv ? [back, again] : [again, back]));
+  run.stage.replaceChildren(card);
+  el('board').scrollTop = 0;
+  party(pip);
+  sfx.cheer();
+  speak(`${title} ${line}`, { rate: 0.9 });
+}
+
+/* ---------- Quiz: one question, a few big answers ---------------- */
+
+function choiceTiles(choices) {
+  const shades = shuffled(PALETTE);
+  return choices.map((c, i) => {
+    const b = mk('button', `magnet act-choice${c.cls ? ` ${c.cls}` : ''}`, c.html);
+    b.style.setProperty('--c', `var(${shades[i % shades.length]})`);
+    b.style.setProperty('--tilt', '0deg');
+    b.setAttribute('aria-label', c.label);
+    b.choice = c;
+    return b;
+  });
+}
+
+function quizUi(run) {
+  const ui = {
+    dots: mk('div', 'dots'),
+    ask: mk('h2', 'ask act-ask'),
+    rep: mk('button', 'repeat-btn', '<span aria-hidden="true">🔊</span> Say it again'),
+    show: mk('div', 'act-show'),
+    box: mk('div', 'act-choices'),
+    explain: mk('p', 'act-explain'),
+  };
+  ui.explain.setAttribute('aria-live', 'polite');
+  ui.rep.addEventListener('click', () => { if (run.cur) speak(run.cur.say || run.cur.ask); });
+  return ui;
+}
+
+function startQuiz(run) {
+  const ui = quizUi(run);
+  run.ui = ui;
+  run.stage.append(ui.dots, ui.ask, ui.rep, ui.show, ui.box, ui.explain);
+  ui.box.addEventListener('click', (e) => onQuizTap(run, e.target.closest('.act-choice')));
+  nextQuestion(run);
+}
+
+function nextQuestion(run) {
+  if (state.act !== run) return;
+  if (run.round >= run.total) { complete(run, { q: run.q, r: run.r }); return; }
+  const q = run.def.make(run.d, run.n);
+  const { ui } = run;
+  run.cur = q;
+  run.wrong = 0;
+  run.locked = false;
+  actDots(run, ui.dots);
+  ui.ask.textContent = q.ask;
+  ui.show.innerHTML = q.show || '';
+  ui.show.classList.toggle('is-empty', !q.show);
+  ui.explain.textContent = '';
+  ui.box.className = `act-choices n${q.choices.length}${q.text ? ' act-choices--text' : ''}`;
+  ui.box.replaceChildren(...choiceTiles(q.choices));
+  speak(q.say || q.ask);
+}
+
+function cheerThen(run, word, q) {
+  speak(word, { rate: 0.58, pitch: 1.4, then: () => { if (state.act === run && q.explain) speak(q.explainSay || q.explain, { rate: 0.86 }); } });
+}
+
+/* A right answer, a wrong one, and a stuck one. Wrong costs nothing;
+   twice wrong and Pip helps; and the answer glows before a child can
+   get upset — the count still records that it wasn't first time, for
+   the grown-up's report and for picking the next game's level. */
+function onQuizTap(run, b) {
+  if (!b || run.locked || state.act !== run) return;
+  const q = run.cur;
+  if (b.choice.ok) {
+    run.locked = true;
+    b.classList.add('is-right');
+    sfx.right();
+    addStar();
+    run.stars += 1;
+    run.q += 1;
+    if (!run.wrong) run.r += 1;
+    run.round += 1;
+    actDots(run, run.ui.dots);
+    run.ui.explain.textContent = q.explain || '';
+    cheerThen(run, party(b), q);
+    later(run, () => nextQuestion(run), 2400 + (q.explain ? q.explain.length * 60 : 0));
+    return;
+  }
+  run.wrong += 1;
+  wiggle(b);
+  sfx.wrong();
+  if (run.wrong === 2) {
+    if (q.countAlong) countAlong(run);
+    else speak(q.hint || 'Have another look!');
+  }
+  if (run.wrong >= (ageIdx() === 2 ? 3 : 2)) {
+    [...run.ui.box.children].forEach((x) => x.classList.toggle('is-hint', !!x.choice.ok));
+  }
+}
+
+function countAlong(run) {
+  const items = [...run.ui.show.querySelectorAll('.obj:not(.is-gone)')];
+  speak(run.cur.hint, { rate: 0.7 });
+  items.forEach((o, i) => later(run, () => o.classList.add('is-counted'), 900 + i * 520));
+}
+
+/* ---------- Order: tap them in the right order ------------------- */
+
+function startOrder(run) {
+  const ui = quizUi(run);
+  ui.slots = mk('div', 'slots');
+  ui.pool = mk('div', 'pool');
+  run.ui = ui;
+  run.stage.append(ui.dots, ui.ask, ui.rep, ui.show, ui.slots, ui.pool, ui.explain);
+  ui.pool.addEventListener('click', (e) => onOrderTap(run, e.target.closest('.act-tile')));
+  nextOrder(run);
+}
+
+function nextOrder(run) {
+  if (state.act !== run) return;
+  if (run.round >= run.total) { complete(run, { q: run.q, r: run.r }); return; }
+  const q = run.def.make(run.d, run.n);
+  const { ui } = run;
+  run.cur = q;
+  run.pos = 0;
+  run.wrong = 0;
+  run.locked = false;
+  actDots(run, ui.dots);
+  ui.ask.textContent = q.ask;
+  ui.show.innerHTML = q.show || '';
+  ui.show.classList.toggle('is-empty', !q.show);
+  ui.explain.textContent = '';
+  const cls = q.letters ? ' is-letters' : '';
+  ui.slots.className = `slots${cls}`;
+  ui.pool.className = `pool${cls}`;
+  ui.slots.replaceChildren(...q.answer.map(() => mk('span', 'slot')));
+  let tiles = shuffled(q.tiles);
+  /* A shuffle that comes out already in order is no question. */
+  if (tiles.length > 1 && tiles.every((t, i) => t.value === q.answer[i])) tiles = [...tiles.slice(1), tiles[0]];
+  ui.pool.replaceChildren(...tiles.map((t, i) => {
+    const b = mk('button', 'magnet act-tile', t.html);
+    b.tile = t;
+    b.style.setProperty('--c', `var(${PALETTE[i % PALETTE.length]})`);
+    b.style.setProperty('--tilt', `${((i % 3) - 1) * 3}deg`);
+    b.setAttribute('aria-label', t.label);
+    return b;
+  }));
+  speak(q.say || q.ask);
+}
+
+function onOrderTap(run, b) {
+  if (!b || b.disabled || run.locked || state.act !== run) return;
+  const q = run.cur;
+  if (b.tile.value === q.answer[run.pos]) {
+    const slot = run.ui.slots.children[run.pos];
+    slot.innerHTML = b.tile.html;
+    slot.style.setProperty('--c', b.style.getPropertyValue('--c'));
+    slot.classList.add('is-filled');
+    b.disabled = true;
+    b.classList.add('is-used');
+    run.ui.pool.querySelectorAll('.is-hint').forEach((x) => x.classList.remove('is-hint'));
+    sfx.place(run.pos);
+    if (q.speakEach) speak(b.tile.label, { rate: 0.9 });
+    run.pos += 1;
+    if (run.pos < q.answer.length) return;
+    run.locked = true;
+    run.q += 1;
+    if (!run.wrong) run.r += 1;
+    run.round += 1;
+    addStar();
+    run.stars += 1;
+    actDots(run, run.ui.dots);
+    run.ui.explain.textContent = q.explain || '';
+    later(run, () => { sfx.right(); cheerThen(run, party(run.ui.slots), q); }, 450);
+    later(run, () => nextOrder(run), 2900 + (q.explain ? q.explain.length * 55 : 0));
+    return;
+  }
+  run.wrong += 1;
+  wiggle(b);
+  sfx.wrong();
+  if (run.wrong >= 2) {
+    const want = [...run.ui.pool.children].find((x) => !x.disabled && x.tile.value === q.answer[run.pos]);
+    if (want) want.classList.add('is-hint');
+  }
+}
+
+/* ---------- Pairs ------------------------------------------------ */
+
+function memoryPairs(d) {
+  const n = [3, 4, 6, 6, 8][d];
+  if (d <= 1) {
+    return sample(['🐶', '🐱', '🐸', '🦁', '🐵', '🐷', '🐮', '🐰', '🐻', '🐼', '🦊', '🐯'], n)
+      .map((e) => ({ key: e, a: `<span class="emo">${e}</span>`, b: `<span class="emo">${e}</span>`, say: '' }));
+  }
+  if (d === 2) {
+    return sample('ABDEFGHMNQRT'.split(''), n)
+      .map((c) => ({ key: c, a: `<b class="letter">${c}</b>`, b: `<b class="letter">${c.toLowerCase()}</b>`, say: c }));
+  }
+  if (d === 3) {
+    return sample(wordsOfLength(3, 4), n)
+      .map((x) => ({ key: x.w, a: `<span class="emo">${x.e}</span>`, b: `<span class="txt">${x.w}</span>`, say: x.w }));
+  }
+  const seen = new Set();
+  const out = [];
+  while (out.length < n) {
+    const a = 2 + rnd(8);
+    const b = 2 + rnd(8);
+    if (seen.has(a * b)) continue;
+    seen.add(a * b);
+    out.push({ key: String(a * b), a: `<span class="txt">${a} × ${b}</span>`, b: `<b class="num">${a * b}</b>`, say: `${a} times ${b} is ${a * b}` });
+  }
+  return out;
+}
+
+function startMemory(run) {
+  const pairs = memoryPairs(run.d);
+  const ask = run.d <= 1 ? 'Find the pairs!' : run.d === 2 ? 'Match each big letter to its small letter.'
+    : run.d === 3 ? 'Match each picture to its word.' : 'Match each sum to its answer.';
+  const head = mk('h2', 'ask act-ask', ask);
+  const grid = mk('div', `memory memory--${pairs.length * 2}`);
+  const cards = shuffled(pairs.flatMap((p) => [{ key: p.key, html: p.a, say: p.say }, { key: p.key, html: p.b, say: p.say }]));
+  const shades = shuffled(PALETTE);
+  grid.replaceChildren(...cards.map((c, i) => {
+    const b = mk('button', 'mem-card', `<span class="mem-in"><span class="mem-back" aria-hidden="true">★</span><span class="mem-front">${c.html}</span></span>`);
+    b.card = c;
+    b.style.setProperty('--c', `var(${shades[i % shades.length]})`);
+    b.setAttribute('aria-label', 'Hidden card');
+    return b;
+  }));
+  run.stage.append(head, grid);
+  let open = [];
+  let found = 0;
+  let misses = 0;
+  let locked = false;
+  /* The youngest get a peek at everything first. */
+  if (run.d <= 1) {
+    locked = true;
+    grid.classList.add('is-peek');
+    later(run, () => { grid.classList.remove('is-peek'); locked = false; }, 2200);
+  }
+  speak(ask);
+  grid.addEventListener('click', (e) => {
+    const b = e.target.closest('.mem-card');
+    if (!b || locked || state.act !== run || b.classList.contains('is-open')) return;
+    b.classList.add('is-open');
+    b.setAttribute('aria-label', b.card.say || b.querySelector('.mem-front').textContent);
+    sfx.flip();
+    open.push(b);
+    if (open.length < 2) return;
+    const [x, y] = open;
+    open = [];
+    if (x.card.key === y.card.key) {
+      x.classList.add('is-matched');
+      y.classList.add('is-matched');
+      found += 1;
+      sfx.right();
+      if (x.card.say) speak(x.card.say);
+      if (found === pairs.length) {
+        later(run, () => complete(run, { q: pairs.length, r: Math.max(0, pairs.length - misses), stars: 3, title: 'All the pairs!' }), 900);
+      }
+      return;
+    }
+    misses += 1;
+    locked = true;
+    later(run, () => {
+      [x, y].forEach((c) => { c.classList.remove('is-open'); c.setAttribute('aria-label', 'Hidden card'); });
+      locked = false;
+    }, 950);
+  });
+}
+
+/* ---------- Stories ---------------------------------------------- */
+
+function sceneHtml(sc) {
+  return sc.art.map(([e, x, y, size = 3, anim = '']) => {
+    const cls = anim.split(' ').filter(Boolean).map((a) => `a-${a}`).join(' ');
+    return `<span class="sp ${cls}" style="left:${x}%;top:${y}%;font-size:${size}em">${e}</span>`;
+  }).join('');
+}
+
+function startStory(run) {
+  const s = run.def.story;
+  let i = 0;
+  const title = mk('h2', 'ask act-ask', s.title);
+  const scene = mk('button', 'scene');
+  scene.setAttribute('aria-label', 'Hear this page again');
+  const cap = mk('p', 'story-cap');
+  cap.setAttribute('aria-live', 'polite');
+  const dots = mk('div', 'dots');
+  const nav = mk('div', 'story-nav');
+  const prev = mk('button', 'soft-btn story-prev', '<span aria-hidden="true">◀</span><span class="sr-only">Back a page</span>');
+  const next = mk('button', 'big-btn story-next', 'Next ▶');
+  nav.append(prev, next);
+  run.stage.append(title, scene, cap, dots, nav);
+
+  const show = () => {
+    const sc = s.scenes[i];
+    scene.className = `scene scene--${sc.bg || 'sky'}`;
+    scene.innerHTML = sceneHtml(sc);
+    cap.textContent = sc.say;
+    dots.replaceChildren(...s.scenes.map((_, k) => mk('span', 'dot' + (k <= i ? ' is-done' : ''))));
+    prev.disabled = i === 0;
+    next.textContent = i === s.scenes.length - 1 ? 'Question time ▶' : 'Next ▶';
+    speak(sc.say, { rate: 0.86 });
+  };
+  scene.addEventListener('click', () => speak(s.scenes[i].say, { rate: 0.86 }));
+  prev.addEventListener('click', () => { if (i > 0) { sfx.pop(); i -= 1; show(); } });
+  next.addEventListener('click', () => {
+    sfx.pop();
+    if (i < s.scenes.length - 1) { i += 1; show(); return; }
+    storyQuestion(run);
+  });
+  show();
+}
+
+function storyQuestion(run) {
+  const s = run.def.story;
+  const c = s.check;
+  const ask = mk('h2', 'ask act-ask', c.ask);
+  const rep = mk('button', 'repeat-btn', '<span aria-hidden="true">🔊</span> Say it again');
+  const box = mk('div', `act-choices n${c.choices.length} act-choices--story`);
+  box.replaceChildren(...choiceTiles(shuffled(c.choices).map(([e, label, ok]) => ({
+    html: `<span class="emo">${e}</span><span class="cap">${label}</span>`, label, ok: !!ok,
+  }))));
+  run.stage.replaceChildren(ask, rep, box);
+  rep.addEventListener('click', () => speak(c.ask));
+  speak(c.ask);
+  let wrong = 0;
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('.act-choice');
+    if (!b || state.act !== run || box.dataset.done) return;
+    if (!b.choice.ok) {
+      wrong += 1;
+      wiggle(b);
+      sfx.wrong();
+      if (wrong >= 2) [...box.children].forEach((x) => x.classList.toggle('is-hint', !!x.choice.ok));
+      return;
+    }
+    box.dataset.done = '1';
+    b.classList.add('is-right');
+    sfx.right();
+    party(b);
+    if (!J.stories.includes(s.id)) J.stories.push(s.id);
+    later(run, () => complete(run, { q: 1, r: wrong ? 0 : 1, stars: 3, pts: 4, line: `Now you know about ${s.title.toLowerCase()}!` }), 1100);
+  });
+}
+
+/* ---------- Draw ------------------------------------------------- */
+
+function loadDrawings() {
+  try {
+    const list = JSON.parse(localStorage.getItem(DRAWINGS_KEY) || '[]');
+    return Array.isArray(list) ? list.filter((x) => typeof x === 'string' && x.startsWith('data:image/')) : [];
+  } catch { return []; }
+}
+
+/* Newest first, eight at most, and a full storage drops the oldest
+   rather than the new one. */
+function saveDrawing(url) {
+  let list = [url, ...loadDrawings()].slice(0, 8);
+  while (list.length) {
+    try { localStorage.setItem(DRAWINGS_KEY, JSON.stringify(list)); return true; } catch { list = list.slice(0, -1); }
+  }
+  return false;
+}
+
+function startDraw(run) {
+  const idea = mk('div', 'draw-idea');
+  const ideaText = mk('button', 'draw-idea-text');
+  const ideaNew = mk('button', 'shuffle-btn', '<span aria-hidden="true">🔀</span>');
+  ideaNew.setAttribute('aria-label', 'Another idea');
+  idea.append(ideaText, ideaNew);
+  const setIdea = () => {
+    const t = pick(DRAW_IDEAS);
+    ideaText.innerHTML = `<span aria-hidden="true">💡</span> Draw ${t}`;
+    ideaText.dataset.say = `How about drawing ${t}?`;
+  };
+  setIdea();
+  ideaText.addEventListener('click', () => speak(ideaText.dataset.say));
+  ideaNew.addEventListener('click', () => { sfx.pop(); setIdea(); speak(ideaText.dataset.say); });
+
+  const wrap = mk('div', 'draw-wrap');
+  const cv = mk('canvas', 'draw-canvas');
+  cv.setAttribute('aria-label', 'Drawing paper');
+  wrap.append(cv);
+  const tools = mk('div', 'draw-tools');
+  const stamps = mk('div', 'draw-stamps is-hidden');
+  const fridge = mk('div', 'fridge');
+  const save = mk('button', 'big-btn draw-save', 'Put it on the fridge ✓');
+  run.stage.append(idea, wrap, tools, stamps, save, fridge);
+
+  const w = Math.max(240, wrap.clientWidth || 320);
+  const hgt = Math.round(Math.max(200, Math.min(w * 0.72, window.innerHeight * 0.5)));
+  const k = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(w * k);
+  cv.height = Math.round(hgt * k);
+  cv.style.aspectRatio = `${w} / ${hgt}`;
+  const g = cv.getContext('2d');
+  const blank = () => { g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); };
+  blank();
+
+  let color = DRAW_COLORS[1];
+  let tool = 'pen';
+  let stamp = STAMPS[0];
+  let thick = false;
+  let hue = 0;
+  let undo = [];
+  let drawing = false;
+  let last = null;
+  let dirty = false;
+
+  const keep = () => {
+    undo.push(g.getImageData(0, 0, cv.width, cv.height));
+    if (undo.length > 6) undo = undo.slice(-6);
+  };
+  const btn = (html, label, fn, cls = '') => {
+    const b = mk('button', `tool ${cls}`, html);
+    b.setAttribute('aria-label', label);
+    b.addEventListener('click', () => { sfx.pop(); fn(b); });
+    return b;
+  };
+  const pickTool = (b, name) => {
+    tool = name;
+    stamps.classList.toggle('is-hidden', name !== 'stamp');
+    tools.querySelectorAll('.tool.is-on').forEach((x) => x.classList.remove('is-on'));
+    b.classList.add('is-on');
+  };
+  DRAW_COLORS.forEach((c, i) => {
+    const b = btn('', `Colour ${i + 1}`, (me) => { color = c; pickTool(me, 'pen'); }, 'tool--color');
+    b.style.setProperty('--sw', c);
+    if (i === 1) b.classList.add('is-on');
+    tools.append(b);
+  });
+  tools.append(
+    btn('<span aria-hidden="true">🌈</span>', 'Rainbow brush', (me) => pickTool(me, 'rainbow')),
+    btn('<span aria-hidden="true">⭐</span>', 'Stickers', (me) => pickTool(me, 'stamp')),
+    btn('<span aria-hidden="true">🧽</span>', 'Rubber', (me) => pickTool(me, 'eraser')),
+    btn('<span class="size-dot" aria-hidden="true"></span>', 'Thick or thin', (me) => { thick = !thick; me.classList.toggle('is-thick', thick); }, 'tool--size'),
+    btn('<span aria-hidden="true">↩️</span>', 'Undo', () => { const im = undo.pop(); if (im) g.putImageData(im, 0, 0); }),
+    btn('<span aria-hidden="true">🗑️</span>', 'Start again', () => { keep(); blank(); dirty = false; }),
+  );
+  stamps.replaceChildren(...STAMPS.map((s) => btn(s, `Sticker ${s}`, (me) => {
+    stamp = s;
+    stamps.querySelectorAll('.is-on').forEach((x) => x.classList.remove('is-on'));
+    me.classList.add('is-on');
+  }, 'tool--stamp')));
+  stamps.firstChild.classList.add('is-on');
+
+  const at = (e) => {
+    const r = cv.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) * cv.width) / r.width, y: ((e.clientY - r.top) * cv.height) / r.height, s: cv.width / r.width };
+  };
+  const stroke = (a, b) => {
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    g.lineWidth = (thick ? 16 : 7) * a.s * (tool === 'eraser' ? 2.2 : 1);
+    if (tool === 'rainbow') hue = (hue + 7) % 360;
+    g.strokeStyle = tool === 'eraser' ? '#fff' : tool === 'rainbow' ? `hsl(${hue} 85% 55%)` : color;
+    g.beginPath();
+    g.moveTo(a.x, a.y);
+    g.lineTo(b.x + 0.01, b.y);
+    g.stroke();
+  };
+  const emojiFont = getComputedStyle(document.documentElement).getPropertyValue('--font-emoji').trim() || 'sans-serif';
+  cv.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    keep();
+    dirty = true;
+    const p = at(e);
+    if (tool === 'stamp') {
+      g.font = `${Math.round((thick ? 70 : 48) * p.s)}px ${emojiFont}`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(stamp, p.x, p.y);
+      sfx.place(rnd(5));
+      return;
+    }
+    try { cv.setPointerCapture(e.pointerId); } catch { /* fine without */ }
+    drawing = true;
+    last = p;
+    stroke(p, p);
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (!drawing) return;
+    const p = at(e);
+    stroke(last, p);
+    last = p;
+  });
+  ['pointerup', 'pointercancel'].forEach((t) => cv.addEventListener(t, () => { drawing = false; }));
+
+  const renderFridge = () => {
+    const list = loadDrawings();
+    fridge.replaceChildren(...(list.length ? [mk('p', 'fridge-title', 'On the fridge')] : []), ...list.map((url, i) => {
+      const b = mk('button', 'fridge-pic');
+      b.style.setProperty('--tilt', `${((i % 3) - 1) * 4}deg`);
+      b.setAttribute('aria-label', `Drawing ${i + 1}: draw on it again`);
+      const img = new Image();
+      img.alt = '';
+      img.src = url;
+      b.append(img);
+      b.addEventListener('click', () => {
+        sfx.pop();
+        keep();
+        const im = new Image();
+        im.onload = () => { g.drawImage(im, 0, 0, cv.width, cv.height); dirty = true; };
+        im.src = url;
+      });
+      return b;
+    }));
+  };
+  renderFridge();
+
+  save.addEventListener('click', () => {
+    if (!dirty) { speak('Draw something first!'); wiggle(save); return; }
+    const t = document.createElement('canvas');
+    t.width = 480;
+    t.height = Math.round((480 * cv.height) / cv.width);
+    t.getContext('2d').drawImage(cv, 0, 0, t.width, t.height);
+    saveDrawing(t.toDataURL('image/jpeg', 0.72));
+    J.drawings += 1;
+    dirty = false;
+    renderFridge();
+    party(save);
+    sfx.cheer();
+    speak('Wow! Your picture is on the fridge!');
+    /* No stars for a drawing: see "Making things earns no stars" in
+       the design notes. The fridge is the reward. */
+    complete(run, { pts: 4, keep: true });
+  });
+}
+
+/* ---------- Story dice -------------------------------------------- */
+
+function startDice(run) {
+  const ask = mk('h2', 'ask act-ask', 'Roll the dice, then tell the story!');
+  const reels = mk('div', 'reels');
+  const keys = ['who', 'where', 'what'];
+  const caps = { who: 'Who?', where: 'Where?', what: 'What happened?' };
+  const cells = keys.map((k) => {
+    const c = mk('div', 'reel', `<span class="emo">❔</span><span class="cap">${caps[k]}</span>`);
+    reels.append(c);
+    return c;
+  });
+  const tale = mk('p', 'tale');
+  tale.setAttribute('aria-live', 'polite');
+  const roll = mk('button', 'big-btn', 'Roll 🎲');
+  const told = mk('button', 'soft-btn is-hidden', 'We told the story! ✓');
+  run.stage.append(ask, reels, roll, tale, told);
+  speak('Roll the dice, then tell the story!');
+  let spin = null;
+  run.stop = () => clearInterval(spin);
+  roll.addEventListener('click', () => {
+    if (spin) return;
+    sfx.pop();
+    told.classList.add('is-hidden');
+    tale.textContent = '';
+    const got = keys.map((k) => pick(DICE[k]));
+    let stopped = 0;
+    spin = setInterval(() => {
+      cells.forEach((c, i) => { if (i >= stopped) c.querySelector('.emo').textContent = pick(DICE[keys[i]])[0]; });
+    }, 90);
+    keys.forEach((k, i) => later(run, () => {
+      stopped = i + 1;
+      cells[i].querySelector('.emo').textContent = got[i][0];
+      cells[i].querySelector('.cap').textContent = got[i][1];
+      cells[i].classList.remove('is-land');
+      void cells[i].offsetWidth;
+      cells[i].classList.add('is-land');
+      sfx.place(i * 2);
+      if (i < 2) return;
+      clearInterval(spin);
+      spin = null;
+      const line = `Once upon a time, ${got[0][1]} ${got[1][1]} ${got[2][1]}. What happened next?`;
+      tale.textContent = line;
+      told.classList.remove('is-hidden');
+      speak(line, { rate: 0.85 });
+    }, 900 + i * 550));
+  });
+  told.addEventListener('click', () => {
+    sfx.pop();
+    J.ideas += 1;
+    complete(run, { pts: 4, title: 'What a story!', line: 'You are a real storyteller.' });
+  });
+}
+
+/* ---------- Big ideas ---------------------------------------------- */
+
+const IDEA_CHEERS = ['Ooh, good one!', 'Keep going!', 'Wow!', 'What a great idea!', 'Another one?', 'Your brain is on fire!'];
+
+function startWhatIf(run) {
+  const a = ageIdx();
+  const pool = WHAT_IFS.filter(([, lo, hi]) => a >= lo && a <= hi);
+  let prompt = pick(pool)[0];
+  const pip = makePip();
+  const card = mk('button', 'idea-card');
+  const bulbs = mk('div', 'bulbs');
+  bulbs.setAttribute('aria-live', 'polite');
+  const note = mk('p', 'screen-hint', 'Say your ideas out loud. A grown-up taps 💡 for each one.');
+  const add = mk('button', 'big-btn idea-add', '💡 That’s an idea!');
+  const row = mk('div', 'idea-row');
+  const other = mk('button', 'soft-btn', 'Another question 🔀');
+  const done = mk('button', 'soft-btn', 'Finish ✓');
+  row.append(other, done);
+  run.stage.append(pip, card, bulbs, note, add, row);
+  let count = 0;
+  const draw = () => {
+    card.innerHTML = `<span class="emo" aria-hidden="true">💭</span><span>${prompt}</span>`;
+    bulbs.replaceChildren(...range(1, 10).map((i) => mk('span', 'bulb' + (i <= count ? ' is-lit' : ''), '💡')));
+    bulbs.setAttribute('aria-label', `${count} ideas`);
+  };
+  draw();
+  speak(prompt);
+  card.addEventListener('click', () => speak(prompt));
+  add.addEventListener('click', () => {
+    count += 1;
+    sfx.place(Math.min(count, 10));
+    draw();
+    pipMood(pip, 'happy', 900);
+    if (count % 2 === 1 || count === 10) speak(IDEA_CHEERS[(count - 1) % IDEA_CHEERS.length]);
+    if (count === 3) party(add);
+  });
+  other.addEventListener('click', () => {
+    sfx.pop();
+    prompt = pick(pool.filter(([p]) => p !== prompt))[0];
+    draw();
+    speak(prompt);
+  });
+  done.addEventListener('click', () => {
+    if (!count) { speak('Tell me one idea first!'); wiggle(add); return; }
+    sfx.pop();
+    J.ideas += count;
+    complete(run, { pts: count + 1, title: `${count} big idea${count === 1 ? '' : 's'}!`, line: 'Thinking up ideas makes your imagination grow.' });
+  });
+}
+
+/* ---------- Music ------------------------------------------------- */
+
+function xylophone(onHit) {
+  const x = mk('div', 'xylo');
+  x.setAttribute('role', 'group');
+  x.setAttribute('aria-label', 'Xylophone');
+  NOTES.forEach((f, i) => {
+    const b = mk('button', 'bar', `<span>${NOTE_NAMES[i]}</span>`);
+    b.style.setProperty('--i', i);
+    b.setAttribute('aria-label', `Note ${NOTE_NAMES[i]}`);
+    b.dataset.i = i;
+    x.append(b);
+  });
+  /* Struck on the press, not the release: a bar that sounds a moment
+     after the finger lands feels broken. */
+  x.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('.bar');
+    if (!b) return;
+    e.preventDefault();
+    hitBar(x, +b.dataset.i);
+    onHit(+b.dataset.i);
+  });
+  /* A keyboard's Enter arrives as a click with no press before it. */
+  x.addEventListener('click', (e) => {
+    const b = e.target.closest('.bar');
+    if (!b || e.detail) return;
+    hitBar(x, +b.dataset.i);
+    onHit(+b.dataset.i);
+  });
+  return x;
+}
+
+function hitBar(x, i) {
+  bell(NOTES[i]);
+  const b = x.children[i];
+  b.classList.remove('is-hit');
+  void b.offsetWidth;
+  b.classList.add('is-hit');
+}
+
+function playTune(run, x, notes, gap, then) {
+  notes.forEach((n, i) => later(run, () => hitBar(x, n), i * gap));
+  if (then) later(run, then, notes.length * gap + 300);
+}
+
+function startMusic(run) {
+  const mode = run.def.mode;
+  const ask = mk('h2', 'ask act-ask');
+  let onNote = () => {};
+  const x = xylophone((i) => onNote(i));
+  const below = mk('div', 'music-below');
+  run.stage.append(ask, x, below);
+
+  if (mode === 'free') {
+    ask.textContent = 'Play anything you like!';
+    let taps = 0;
+    const done = mk('button', 'soft-btn is-hidden', 'I made music! ✓');
+    below.append(mk('p', 'screen-hint', 'Try C, E, G — then G, E, C.'), done);
+    onNote = () => { taps += 1; if (taps === 12) done.classList.remove('is-hidden'); };
+    done.addEventListener('click', () => { sfx.pop(); complete(run, { pts: 3, title: 'Lovely music!', line: 'You are a real musician.' }); });
+    return;
+  }
+
+  if (mode === 'songs') {
+    ask.textContent = 'Pick a song to learn.';
+    const learn = (s) => {
+      let pos = 0;
+      ask.textContent = s.title;
+      const prog = mk('div', 'dots song-prog');
+      const tip = mk('p', 'screen-hint', 'Tap the bar that is glowing.');
+      below.replaceChildren(prog, tip);
+      const mark = () => {
+        [...x.children].forEach((b, i) => b.classList.toggle('is-next', pos < s.notes.length && i === s.notes[pos]));
+        prog.replaceChildren(...s.notes.map((_, i) => mk('span', 'dot' + (i < pos ? ' is-done' : ''))));
+      };
+      onNote = (i) => {
+        if (pos >= s.notes.length || i !== s.notes[pos]) return;
+        pos += 1;
+        mark();
+        if (pos < s.notes.length) return;
+        onNote = () => {};
+        tip.textContent = 'Listen to your song!';
+        speak('You played it! Listen to your song!', { then: () => playTune(run, x, s.notes, 420, () => {
+          J.songs += 1;
+          complete(run, { stars: 3, pts: 4, title: 'You played a song!', line: `You played ${s.title}.` });
+        }) });
+      };
+      speak(`Let's play ${s.title}. Tap the bar that is glowing.`);
+      mark();
+    };
+    const chips = mk('div', 'song-list');
+    SONGS.forEach((s) => {
+      const b = mk('button', 'song-chip', `<span class="emo" aria-hidden="true">${s.mark}</span>${s.title}`);
+      b.addEventListener('click', () => { sfx.pop(); learn(s); });
+      chips.append(b);
+    });
+    below.append(chips);
+    speak('Pick a song to learn.');
+    return;
+  }
+
+  /* Copy Pip: listen, then play it back — a tune held in the head is a
+     memory game that happens to be music. */
+  let len = ageIdx() === 0 ? 2 : 3;
+  let tune = [];
+  let pos = 0;
+  let rounds = 0;
+  let listening = false;
+  const prog = mk('div', 'dots');
+  const again = mk('button', 'soft-btn', '🔊 Play it again');
+  below.append(prog, again);
+  const dots = () => prog.replaceChildren(...range(1, 5).map((i) => mk('span', 'dot' + (i <= rounds ? ' is-done' : ''))));
+  const play = () => {
+    listening = false;
+    pos = 0;
+    ask.textContent = 'Listen to Pip…';
+    playTune(run, x, tune, 600, () => { listening = true; ask.textContent = 'Your turn! Copy the tune.'; speak('Your turn!'); });
+  };
+  const fresh = () => {
+    tune = range(1, len).map(() => rnd(ageIdx() === 0 ? 5 : 8));
+    play();
+  };
+  again.addEventListener('click', () => { if (tune.length && (listening || pos === 0)) play(); });
+  onNote = (i) => {
+    if (!listening) return;
+    if (i !== tune[pos]) {
+      listening = false;
+      speak('Nearly! Listen again.');
+      later(run, play, 1400);
+      return;
+    }
+    pos += 1;
+    if (pos < tune.length) return;
+    listening = false;
+    rounds += 1;
+    dots();
+    sfx.right();
+    speak(pick(['Yes!', 'You copied it!', 'Brilliant ears!']));
+    if (rounds >= 5) { later(run, () => complete(run, { stars: 3, pts: 4, title: 'Brilliant ears!', line: 'You copied every tune.' }), 1200); return; }
+    len = Math.min(7, len + 1);
+    later(run, fresh, 1600);
+  };
+  dots();
+  ask.textContent = 'Listen to Pip, then copy the tune.';
+  speak('Listen to Pip, then copy the tune.', { then: () => { if (state.act === run) fresh(); } });
+}
+
+/* ---------- Calm and move ------------------------------------------ */
+
+function startBreathe(run) {
+  const total = 5;
+  let n = 0;
+  const ask = mk('h2', 'ask act-ask', 'Let’s breathe slowly together.');
+  const ball = mk('div', 'breath', '<span class="breath-emo" aria-hidden="true">🌸</span>');
+  const say = mk('p', 'breath-say', 'Sit comfy. Ready?');
+  say.setAttribute('aria-live', 'polite');
+  const dots = mk('div', 'dots');
+  const go = mk('button', 'big-btn', 'Start');
+  run.stage.append(ask, ball, say, dots, go);
+  const drawDots = () => dots.replaceChildren(...range(1, total).map((i) => mk('span', 'dot' + (i <= n ? ' is-done' : ''))));
+  drawDots();
+  const breathIn = () => {
+    ball.classList.add('is-in');
+    ball.firstChild.textContent = '🌸';
+    say.textContent = 'Smell the flower… breathe in';
+    glide(196, 262, 4, 'sine', 0.05);
+    if (n < 2) speak('Smell the flower. Breathe in.', { rate: 0.7 });
+    later(run, breathOut, 4200);
+  };
+  const breathOut = () => {
+    ball.classList.remove('is-in');
+    ball.firstChild.textContent = '🕯️';
+    say.textContent = 'Blow out the candle… breathe out';
+    glide(262, 175, 4.5, 'sine', 0.05);
+    if (n < 2) speak('Blow out the candle. Breathe out.', { rate: 0.7 });
+    later(run, () => {
+      n += 1;
+      drawDots();
+      if (n < total) { breathIn(); return; }
+      J.calm += 1;
+      complete(run, { stars: 3, pts: 4, title: 'So calm!', line: 'Lovely slow breathing. How does your body feel now?' });
+    }, 4700);
+  };
+  go.addEventListener('click', () => { go.remove(); sfx.pop(); breathIn(); });
+}
+
+function startFeel(run) {
+  const ask = mk('h2', 'ask act-ask', 'How are you feeling right now?');
+  const box = mk('div', 'feel-grid');
+  box.replaceChildren(...feelingItems.map((it, i) => {
+    const b = mk('button', 'magnet magnet--pic feel-tile', `<span class="feel-face">${faceSvg(it)}</span><span class="cap">${it.word}</span>`);
+    b.style.setProperty('--c', `var(${PALETTE[i % PALETTE.length]})`);
+    b.style.setProperty('--tilt', '0deg');
+    b.setAttribute('aria-label', it.word);
+    b.dataset.face = it.face;
+    return b;
+  }));
+  const pip = makePip();
+  const reply = mk('div', 'feel-reply is-hidden');
+  run.stage.append(ask, box, reply);
+  speak('How are you feeling right now?');
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('.feel-tile');
+    if (!b) return;
+    sfx.pop();
+    const [one, two] = FEEL_TALK[b.dataset.face];
+    box.querySelectorAll('.is-picked').forEach((x) => x.classList.remove('is-picked'));
+    b.classList.add('is-picked');
+    reply.classList.remove('is-hidden');
+    reply.replaceChildren(pip, mk('p', 'bubble', `${one} ${two}`));
+    pipMood(pip, b.dataset.face === 'sad' || b.dataset.face === 'scared' ? 'think' : 'happy', 1500);
+    if (b.dataset.face === 'angry' || b.dataset.face === 'scared') {
+      const go = mk('button', 'big-btn', 'Breathe with Pip 🌸');
+      go.addEventListener('click', () => { sfx.pop(); setActivity('calm', 'breathe'); });
+      reply.append(go);
+    }
+    const ok = mk('button', 'soft-btn', 'Thank you, Pip ✓');
+    ok.addEventListener('click', () => { sfx.pop(); complete(run, { stars: 1, pts: 3, title: 'Thanks for telling me!', line: 'Talking about feelings helps.' }); });
+    reply.append(ok);
+    speak(`${one} ${two}`);
+    reply.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+}
+
+function moveCard(move, then, run) {
+  const [e, text, count] = move;
+  const card = mk('div', 'move-card');
+  const num = mk('p', 'move-count', '');
+  card.append(mk('span', 'move-emo', e), mk('p', 'move-say', text), num);
+  speak(text);
+  const tick = (i) => {
+    num.textContent = String(i);
+    num.classList.remove('is-pop');
+    void num.offsetWidth;
+    num.classList.add('is-pop');
+    sfx.place(i % 8);
+    speak(String(i), { rate: 1 });
+  };
+  const sched = run ? (fn, ms) => later(run, fn, ms) : (fn, ms) => setTimeout(fn, ms);
+  for (let i = 1; i <= count; i++) sched(() => tick(i), 1900 + (i - 1) * 1100);
+  sched(then, 1900 + count * 1100 + 400);
+  return card;
+}
+
+function startWiggle(run) {
+  const moves = sample(MOVES, 3);
+  let i = 0;
+  const ask = mk('h2', 'ask act-ask', 'Stand up! Let’s wiggle!');
+  const holder = mk('div', 'move-holder');
+  const dots = mk('div', 'dots');
+  run.stage.append(ask, holder, dots);
+  const step = () => {
+    dots.replaceChildren(...range(1, 3).map((k) => mk('span', 'dot' + (k <= i ? ' is-done' : ''))));
+    if (i >= moves.length) {
+      J.wiggles += 1;
+      complete(run, { stars: 3, pts: 4, title: 'Wiggle star!', line: 'Moving your body wakes your brain up.' });
+      return;
+    }
+    holder.replaceChildren(moveCard(moves[i], () => { i += 1; step(); }, run));
+  };
+  step();
+}
+
+/* ---------- Home: Pip, the week, the adventure ----------------------- */
+
+const PIP_LINES = [
+  'Did you know? An octopus has three hearts!', 'Did you know? Bees dance to tell their friends where the flowers are!',
+  'Mistakes help your brain grow!', 'You can do hard things!', 'Did you know? A snail can sleep for three years!',
+  'Did you know? Your nose can remember thousands of smells!', 'Learning is like watering a plant. A little every day!',
+  'Did you know? A group of flamingos is called a flamboyance!', 'Let’s find something new today!',
+  'Did you know? There is no wind on the Moon, so footprints stay there for ages!',
+];
+
+function greeting() {
+  const hr = new Date().getHours();
+  const name = kidName();
+  const hello = `${hr < 12 ? 'Good morning' : hr < 18 ? 'Hello again' : 'Good evening'}${name ? `, ${name}` : ''}!`;
+  if (!J.days.length) return `Hi${name ? ` ${name}` : ''}! I’m Pip. Let’s learn and play together!`;
+  const adv = adventure();
+  if (adv.done.every(Boolean)) return 'You finished today’s adventure! Your garden is so happy.';
+  if (adv.done.some(Boolean)) return `${hello} Let’s finish today’s adventure!`;
+  return `${hello} Ready for today’s adventure?`;
+}
+
+function weekDays() {
+  const now = new Date();
+  return range(0, 6).map((i) => {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6 + i);
+    return { key: dayKey(d), label: 'SMTWTFS'[d.getDay()], today: i === 6 };
+  });
+}
+
+function weekStrip(box) {
+  const days = weekDays();
+  const sunny = days.filter((d) => J.days.includes(d.key)).length;
+  box.replaceChildren(...days.map((d) => {
+    const on = J.days.includes(d.key);
+    return mk('span', `week-day${on ? ' is-sunny' : ''}${d.today ? ' is-today' : ''}`,
+      `<i aria-hidden="true">${on ? '☀️' : ''}</i><b aria-hidden="true">${d.label}</b>`);
+  }));
+  box.setAttribute('role', 'img');
+  box.setAttribute('aria-label', `Played on ${sunny} of the last 7 days`);
+}
+
+const heroPip = makePip();
+el('heroPip').append(heroPip);
+
+function renderHome() {
+  el('heroBubble').textContent = greeting();
+  weekStrip(el('heroWeek'));
+  const adv = adventure();
+  const done = adv.done.filter(Boolean).length;
+  el('advSteps').replaceChildren(...adv.done.map((x) => mk('span', 'adv-pip' + (x ? ' is-done' : ''))));
+  el('advLabel').textContent = done === adv.done.length ? 'Adventure done!' : done ? 'Carry on the adventure' : 'Today’s adventure';
+  el('screen-home').classList.toggle('home--older', ageIdx() > 0);
+}
+
+el('heroPip').addEventListener('click', () => {
+  const line = pick(PIP_LINES);
+  el('heroBubble').textContent = line;
+  pipMood(heroPip, 'cheer', 900);
+  sfx.pop();
+  speak(line, { rate: 0.9 });
+});
+
+el('advBtn').addEventListener('click', () => {
+  sfx.pop();
+  navigate({ screen: 'today' });
+});
+
+/* ---------- Today's adventure ------------------------------------
+   Three stops, the same shape every day: a warm-up game picked from
+   whatever needs practice, something new, and a quest that sends the
+   child off the screen with a grown-up. Then it ends, and says so. */
+
+function planAdventure(t) {
+  const games = ACTIVITIES.filter((a) => fits(a) && ['quiz', 'order', 'memory'].includes(a.type));
+  const unplayed = games.filter((a) => !J.acts[a.id]);
+  const weak = games.filter((a) => accuracy(a.id) !== null && accuracy(a.id) < 0.75)
+    .sort((a, b) => accuracy(a.id) - accuracy(b.id));
+  const warm = weak.length && Math.random() < 0.6 ? weak[0] : unplayed.length ? pick(unplayed) : pick(games);
+  const stories = ACTIVITIES.filter((a) => a.type === 'story' && fits(a));
+  const freshStory = stories.filter((a) => !J.stories.includes(a.story.id));
+  const makers = ACTIVITIES.filter((a) => ['draw', 'dice', 'whatif', 'music'].includes(a.type) && a.id !== 'xylo' && fits(a));
+  const fresh = freshStory.length && Math.random() < 0.7 ? pick(freshStory) : pick(makers);
+  const quests = QUESTS.map((q, i) => i).filter((i) => ageIdx() >= QUESTS[i][3] && ageIdx() <= QUESTS[i][4]);
+  return {
+    day: t, age: J.age, cheered: false,
+    steps: [{ kind: 'act', id: warm.id, label: 'Warm up' }, { kind: 'act', id: fresh.id, label: 'Something new' },
+      { kind: 'quest', i: pick(quests), label: 'Go explore' }],
+    done: [false, false, false],
+  };
+}
+
+function adventure() {
+  const t = dayKey();
+  const a = J.adv;
+  const stale = !a || a.day !== t || a.age !== J.age || !Array.isArray(a.steps) || !Array.isArray(a.done)
+    || a.steps.length !== 3 || a.steps.some((s) => (s.kind === 'act' ? !ACT[s.id] : !QUESTS[s.i]));
+  if (stale) {
+    J.adv = planAdventure(t);
+    saveJourney();
+  }
+  return J.adv;
+}
+
+function renderToday() {
+  const sec = el('screen-today');
+  const adv = adventure();
+  state.advStep = null;
+  const allDone = adv.done.every(Boolean);
+  const pip = makePip(allDone ? 'cheer' : '');
+  const head = mk('div', 'today-head');
+  head.append(pip, mk('p', 'bubble', allDone ? 'You did the whole adventure! Now go and play, and come back tomorrow.' : 'Three stops today. Tap the one that is bouncing!'));
+  const path = mk('ol', 'path');
+  const next = adv.done.indexOf(false);
+  adv.steps.forEach((st, i) => {
+    const li = mk('li', `path-step path-step--${i % 2 ? 'right' : 'left'}`);
+    const def = st.kind === 'act' ? ACT[st.id] : null;
+    const q = st.kind === 'quest' ? QUESTS[st.i] : null;
+    const b = mk('button', `path-node${adv.done[i] ? ' is-done' : ''}${i === next ? ' is-next' : ''}`);
+    b.style.setProperty('--c', `var(${def ? TOPICS[def.topic].c : '--m3'})`);
+    b.innerHTML = `<span class="path-mark" aria-hidden="true">${def ? def.mark : q[1]}</span>${adv.done[i] ? '<span class="path-tick" aria-hidden="true">✓</span>' : ''}`;
+    b.setAttribute('aria-label', `${st.label}: ${def ? def.title : 'a real-world quest'}${adv.done[i] ? ', done' : ''}`);
+    b.addEventListener('click', () => {
+      sfx.pop();
+      state.advStep = i;
+      if (def) navigate({ screen: def.topic, sub: def.id });
+      else { questPick = st.i; navigate({ screen: 'explore' }); }
+    });
+    li.append(b, mk('span', 'path-label', `<b>${st.label}</b>${def ? def.title : 'A quest with a grown-up'}`));
+    path.append(li);
+  });
+  const chest = mk('li', `path-step path-step--end${allDone ? ' is-open' : ''}`,
+    `<span class="path-chest" aria-hidden="true">${allDone ? '🏆' : '🎁'}</span><span class="path-label"><b>${allDone ? 'All done!' : 'The prize'}</b>${allDone ? 'A sun for your week' : 'Finish all three'}</span>`);
+  path.append(chest);
+  const week = mk('div', 'week week--big');
+  weekStrip(week);
+  sec.replaceChildren(head, path, week);
+  if (allDone && !adv.cheered) {
+    adv.cheered = true;
+    J.advDone += 1;
+    grow('heart', 3);
+    for (let i = 0; i < 5; i++) addStar();
+    saveJourney();
+    checkStickers();
+    setTimeout(() => {
+      party(chest);
+      sfx.cheer();
+      speak('You finished today’s adventure! Five bonus stars! Now go and play, and come back tomorrow.', { rate: 0.9 });
+    }, 300);
+  }
+}
+
+/* ---------- Explore: quests off the screen ------------------------ */
+
+let questPick = null;
+
+function renderExplore() {
+  const sec = el('screen-explore');
+  const fitting = QUESTS.map((q, i) => i).filter((i) => ageIdx() >= QUESTS[i][3] && ageIdx() <= QUESTS[i][4]);
+  let i = questPick != null ? questPick : pick(fitting);
+  const fromAdv = questPick != null && state.advStep != null;
+  questPick = null;
+  let finished = false;
+  const head = mk('div', 'today-head');
+  const pip = makePip('happy');
+  head.append(pip, mk('p', 'bubble', 'Quests happen off the screen! Do it with a grown-up, then come back and tap the tick.'));
+  const card = mk('button', 'quest-card');
+  const count = mk('p', 'screen-hint');
+  const row = mk('div', 'idea-row');
+  const other = mk('button', 'soft-btn', 'Another quest 🔀');
+  const did = mk('button', 'big-btn', 'We did it! ✓');
+  row.append(other);
+  const draw = () => {
+    const q = QUESTS[i];
+    card.innerHTML = `<span class="quest-emo" aria-hidden="true">${q[1]}</span><span class="quest-text">${q[0]}</span><span class="quest-bed">Grows: ${AREA[q[2]].name}</span>`;
+    count.textContent = J.quests ? `${J.quests} quest${J.quests === 1 ? '' : 's'} done so far` : 'Your first quest!';
+  };
+  draw();
+  card.addEventListener('click', () => speak(QUESTS[i][0]));
+  other.addEventListener('click', () => {
+    sfx.pop();
+    i = pick(fitting.filter((x) => x !== i));
+    draw();
+    speak(QUESTS[i][0]);
+  });
+  did.addEventListener('click', () => {
+    if (finished) { sfx.pop(); goBack(); return; }
+    const q = QUESTS[i];
+    J.quests += 1;
+    grow(q[2], 4);
+    addStar();
+    addStar();
+    if (fromAdv) {
+      const adv = adventure();
+      if (adv.steps[2] && adv.steps[2].i === i) adv.done[2] = true;
+    }
+    saveJourney();
+    checkStickers();
+    party(did);
+    sfx.cheer();
+    pipMood(pip, 'cheer', 1200);
+    speak('Brilliant exploring! Two stars for you!');
+    if (fromAdv) {
+      finished = true;
+      did.textContent = 'Back to my adventure ➜';
+      return;
+    }
+    i = pick(fitting.filter((x) => x !== i));
+    setTimeout(draw, 1200);
+  });
+  sec.replaceChildren(head, card, did, row, count);
+}
+
+/* ---------- The garden -------------------------------------------- */
+
+const AREA_HOW = {
+  words: 'Play the reading games and tap the letters', maths: 'Play maths and puzzles, and tap the numbers',
+  world: 'Look at pictures, watch stories and play science', talk: 'Roll the story dice, share big ideas and tap the action words',
+  art: 'Draw, play music and tap the colours', heart: 'Breathe, talk about feelings and do quests',
+  body: 'Do wiggles and tap the body parts',
+};
+
+function renderGarden() {
+  const sec = el('screen-garden');
+  const night = !!J.limit && playedSecs() >= allowedSecs();
+  const head = mk('div', `garden-sky${night ? ' is-night' : ''}`);
+  const pip = makePip(night ? 'sleepy' : 'happy');
+  const bubble = mk('p', 'bubble', night ? 'Shh… the garden is sleeping. It will be here tomorrow.'
+    : 'This is your garden! Everything you learn helps it grow. It never wilts — it just waits for you.');
+  head.append(mk('span', 'garden-sun', night ? '🌙' : '☀️'), pip, bubble);
+  const beds = mk('div', 'beds');
+  AREAS.forEach((a) => {
+    const pts = areaPoints(a.id);
+    const st = stageOf(pts);
+    const nextAt = STAGES[st + 1];
+    const pct = nextAt ? Math.round(((pts - STAGES[st]) / (nextAt - STAGES[st])) * 100) : 100;
+    const b = mk('button', 'bed');
+    b.style.setProperty('--c', a.petal);
+    b.setAttribute('aria-label', `${a.name}: ${STAGE_NAMES[st]}`);
+    b.innerHTML = `${plantSvg(st, a)}<span class="bed-name">${a.name}</span><span class="bed-stage">${STAGE_NAMES[st]}</span><span class="bed-bar"><i style="width:${pct}%"></i></span>`;
+    b.addEventListener('click', () => {
+      sfx.grow();
+      b.classList.remove('is-poke');
+      void b.offsetWidth;
+      b.classList.add('is-poke');
+      const line = `${a.name}: ${STAGE_NAMES[st].toLowerCase()}. ${AREA_HOW[a.id]} to help it grow.`;
+      bubble.textContent = line;
+      pipMood(pip, 'happy', 1200);
+      speak(line, { rate: 0.9 });
+    });
+    beds.append(b);
+  });
+  sec.replaceChildren(head, beds);
+}
+
+/* ---------- The sticker book -------------------------------------- */
+
+function renderStickers() {
+  const sec = el('screen-stickers');
+  const got = STICKERS.filter(([id]) => J.stickers[id]).length;
+  const head = mk('div', 'today-head');
+  head.append(makePip('happy'), mk('p', 'bubble', `You have ${got} of ${STICKERS.length} stickers. Tap one to hear about it!`));
+  const book = mk('div', 'book');
+  STICKERS.forEach(([id, e, name, how]) => {
+    const has = !!J.stickers[id];
+    const b = mk('button', `sticker${has ? ' is-got' : ''}`,
+      `<span class="sticker-emo" aria-hidden="true">${has ? e : '?'}</span><span class="sticker-name">${has ? name : how}</span>`);
+    b.setAttribute('aria-label', has ? name : `Not yet: ${how}`);
+    b.addEventListener('click', () => {
+      if (has) { sfx.sticker(); speak(`${name}! ${how}`); } else { sfx.pop(); speak(`To get this sticker: ${how}`); }
+    });
+    book.append(b);
+  });
+  sec.replaceChildren(head, book);
+}
+
+/* ---------- Screens that draw themselves when shown --------------- */
+
+const SCREEN_DRAW = { home: renderHome, today: renderToday, explore: renderExplore, garden: renderGarden, stickers: renderStickers };
+
+function onScreenShown(name) {
+  if (!TOPICS[name]) stopActivity();
+  if (SCREEN_DRAW[name]) SCREEN_DRAW[name]();
+  if (restDue) setTimeout(() => checkLimits(), 600);
+}
+
+/* ---------- Time well spent ---------------------------------------
+   Minutes count only while the page is in sight and someone has
+   touched it in the last minute and a half, so a tablet left on the
+   side doesn't run up a day. Two things use them: a wiggle break
+   every fifteen minutes, and, if a grown-up set one, the day's limit —
+   after which Pip goes to sleep and only a held press carries on.
+   Neither arrives in the middle of a game: they wait for its end, the
+   way a new release waits for the board to go out of sight. */
+
+const WIGGLE_EVERY = 15 * 60;
+let lastActive = 0;
+let sinceWiggle = 0;
+let restDue = false;
+let pausedAt = null;
+
+['pointerdown', 'keydown'].forEach((t) => document.addEventListener(t, () => { lastActive = Date.now(); }, { capture: true, passive: true }));
+el('board').addEventListener('pointerdown', () => touchDay(), { passive: true });
+
+function playedSecs(t = dayKey()) { return J.secs[t] || 0; }
+function allowedSecs() { return (J.limit + (J.extra[dayKey()] || 0)) * 60; }
+
+const restWrap = el('restWrap');
+const wiggleWrap = el('wiggleWrap');
+
+function overlaysOpen() {
+  return [parentWrap, langWrap, restWrap, wiggleWrap, cheerWrap, whoWrap].some((w) => !w.classList.contains('is-hidden'));
+}
+
+function hush() {
+  stopSound();
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+}
+
+function showRest() {
+  restDue = false;
+  if (!restWrap.classList.contains('is-hidden')) return;
+  /* Five minutes over and still mid-game: stop anyway, and put the
+     game back where it was if a grown-up gives more time. */
+  if (activityRunning()) { pausedAt = here(); stopActivity(); }
+  hush();
+  wiggleWrap.classList.add('is-hidden');
+  el('restNote').textContent = `You played and learned for ${Math.round(playedSecs() / 60)} minutes today. Your garden is going to sleep, and so is Pip. See you tomorrow!`;
+  el('restPip').replaceChildren(makePip('sleepy'));
+  restWrap.classList.remove('is-hidden');
+  sfx.sleepy();
+}
+
+function hideRest() {
+  restWrap.classList.add('is-hidden');
+  if (pausedAt && TOPICS[pausedAt.screen] && pausedAt.sub && state.screen === pausedAt.screen) applyNav(pausedAt);
+  pausedAt = null;
+}
+
+holdToOpen(el('restMore'), () => {
+  const t = dayKey();
+  J.extra[t] = (J.extra[t] || 0) + 10;
+  saveJourney();
+  hideRest();
+});
+
+function showWiggleBreak() {
+  const done = el('wiggleDone');
+  done.classList.add('is-hidden');
+  el('wigglePip').replaceChildren(makePip('cheer'));
+  el('wiggleMove').replaceChildren(moveCard(pick(MOVES), () => done.classList.remove('is-hidden')));
+  wiggleWrap.classList.remove('is-hidden');
+  sfx.grow();
+}
+
+el('wiggleDone').addEventListener('click', () => {
+  wiggleWrap.classList.add('is-hidden');
+  J.wiggles += 1;
+  grow('body', 2);
+  addStar();
+  saveJourney();
+});
+
+function checkLimits() {
+  const over = !!J.limit && playedSecs() >= allowedSecs();
+  if (over) {
+    if (activityRunning() && playedSecs() < allowedSecs() + 300) { restDue = true; return; }
+    showRest();
+    return;
+  }
+  /* A new day, or a grown-up's extra minutes, wakes Pip up again. */
+  if (!restWrap.classList.contains('is-hidden')) hideRest();
+  if (J.wiggle && sinceWiggle >= WIGGLE_EVERY && !overlaysOpen() && !activityRunning() && state.screen !== 'calm') {
+    sinceWiggle = 0;
+    showWiggleBreak();
+  }
+}
+
+function tickTime(secs = 10) {
+  if (document.hidden || Date.now() - lastActive > 90000) return;
+  const t = dayKey();
+  J.secs[t] = (J.secs[t] || 0) + secs;
+  sinceWiggle += secs;
+  saveJourney();
+  checkLimits();
+}
+
+setInterval(() => tickTime(10), 10000);
+
+/* ---------- Grown-ups: the week, the child's age, the limit ------- */
+
+function renderAgeSwitches() {
+  const a = age();
+  document.querySelectorAll('.segmented--age').forEach((box) => {
+    box.replaceChildren(...AGES.map((x) => {
+      const b = mk('button', `seg${x.id === J.age ? ' is-on' : ''}`, x.label);
+      b.setAttribute('aria-pressed', String(x.id === J.age));
+      b.setAttribute('aria-label', `Ages ${x.label}`);
+      b.addEventListener('click', () => {
+        J.age = x.id;
+        saveJourney();
+        renderAgeSwitches();
+        if (state.screen === 'home') renderHome();
+      });
+      return b;
+    }));
+  });
+  document.querySelectorAll('.age-note').forEach((p) => {
+    p.textContent = `${a.name}: games, stories and quests chosen for ages ${a.label}, and they get harder or easier as your child plays.`;
+  });
+}
+
+function minutesOn(key) { return Math.round((J.secs[key] || 0) / 60); }
+
+function bestAndNext() {
+  const played = ACTIVITIES.filter((a) => accuracy(a.id) !== null && J.acts[a.id].q >= 3);
+  const byAcc = [...played].sort((a, b) => accuracy(b.id) - accuracy(a.id));
+  const best = byAcc.slice(0, 2).filter((a) => accuracy(a.id) >= 0.7);
+  const next = byAcc.slice(-2).reverse().filter((a) => accuracy(a.id) < 0.8 && !best.includes(a));
+  return { best, next };
+}
+
+function renderWeekReport() {
+  const box = el('weekReport');
+  const days = weekDays();
+  const sunny = days.filter((d) => J.days.includes(d.key)).length;
+  const mins = days.map((d) => minutesOn(d.key));
+  const top = Math.max(10, ...mins);
+  const week = mk('div', 'week week--report');
+  weekStrip(week);
+  const bars = mk('div', 'mini-bars');
+  bars.setAttribute('role', 'img');
+  bars.setAttribute('aria-label', `Minutes played each day: ${mins.join(', ')}`);
+  bars.replaceChildren(...days.map((d, i) => mk('span', 'mini-bar', `<i style="height:${Math.round((mins[i] / top) * 100)}%"></i><b>${d.label}</b>`)));
+  const total = mins.reduce((a, b) => a + b, 0);
+  const growing = mk('div', 'grow-list');
+  AREAS.forEach((a) => {
+    const st = stageOf(areaPoints(a.id));
+    growing.append(mk('div', 'grow-row', `<span>${a.name}</span><span class="grow-track"><i style="width:${Math.max(4, (st / 5) * 100)}%;background:${a.petal}"></i></span><b>${STAGE_NAMES[st]}</b>`));
+  });
+  const { best, next } = bestAndNext();
+  const names = (list) => list.map((a) => `${a.title} (${Math.round(accuracy(a.id) * 100)}%)`).join(', ');
+  const title = mk('h3', 'panel-sub panel-sub--first');
+  title.textContent = kidName() ? `This week · ${kidName()}` : 'This week';
+  box.replaceChildren(
+    title,
+    week,
+    mk('p', 'panel-note', `Played on <b>${sunny}</b> of the last 7 days · <b>${minutesOn(dayKey())}</b> min today · <b>${total}</b> min this week`),
+    bars,
+    mk('h3', 'panel-sub', 'Growing'),
+    growing,
+    ...(best.length ? [mk('p', 'panel-note', `<b>Doing well:</b> ${names(best)}`)] : []),
+    ...(next.length ? [mk('p', 'panel-note', `<b>Ready to practise:</b> ${names(next)}`)] : []),
+    mk('p', 'panel-note', `<b>Stickers:</b> ${Object.keys(J.stickers).length} of ${STICKERS.length} · <b>Quests done together:</b> ${J.quests}`),
+  );
+}
+
+el('limitSelect').addEventListener('change', (e) => {
+  J.limit = Number(e.target.value) || 0;
+  saveJourney();
+  checkLimits();
+});
+el('wiggleToggle').addEventListener('change', (e) => {
+  J.wiggle = e.target.checked;
+  saveJourney();
+});
+
+function renderGrownUpSettings() {
+  renderKids();
+  renderWeekReport();
+  renderAgeSwitches();
+  const sel = el('limitSelect');
+  sel.value = String(J.limit);
+  if (sel.value !== String(J.limit)) sel.value = '0';
+  el('wiggleToggle').checked = !!J.wiggle;
+}
+
+/* A page a teacher or a parent can keep: what was played, in the
+   words of the early-years framework, and what to try next. Printed
+   from this page, so nothing leaves the device to make it. */
+function buildReport() {
+  const days = weekDays();
+  const sunny = days.filter((d) => J.days.includes(d.key)).length;
+  const total = days.reduce((s, d) => s + minutesOn(d.key), 0);
+  const rows = AREAS.map((a) => {
+    const acts = ACTIVITIES.filter((x) => x.area === a.id && J.acts[x.id]);
+    const q = acts.reduce((s, x) => s + J.acts[x.id].q, 0);
+    const right = acts.reduce((s, x) => s + J.acts[x.id].r, 0);
+    return `<tr><td><b>${a.name}</b><br><small>${a.eyfs}</small></td><td>${STAGE_NAMES[stageOf(areaPoints(a.id))]}</td>
+      <td>${acts.reduce((s, x) => s + J.acts[x.id].n, 0)}</td><td>${q ? `${Math.round((right / q) * 100)}%` : '—'}</td></tr>`;
+  }).join('');
+  const { best, next } = bestAndNext();
+  const ideas = sample(QUESTS.filter((q) => ageIdx() >= q[3] && ageIdx() <= q[4]), 3).map((q) => `<li>${q[1]} ${q[0]}</li>`).join('');
+  const stickers = STICKERS.filter(([id]) => J.stickers[id]).map(([, e, name]) => `${e} ${name}`).join(' · ') || 'None yet';
+  const name = kidName();
+  el('report').innerHTML = `<h1>WeKids progress report${name ? ` · ${escapeHtml(name)}` : ''}</h1>
+    <p>${new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })} · Ages ${age().label} (${age().name})</p>
+    <p><b>Last 7 days:</b> played on ${sunny} days, ${total} minutes in all. <b>Stars:</b> ${state.stars}. <b>Quests done together:</b> ${J.quests}.</p>
+    <table><thead><tr><th>Area of learning (EYFS)</th><th>Garden</th><th>Games played</th><th>Right first time</th></tr></thead><tbody>${rows}</tbody></table>
+    ${best.length ? `<p><b>Doing well:</b> ${best.map((a) => a.title).join(', ')}</p>` : ''}
+    ${next.length ? `<p><b>Ready to practise:</b> ${next.map((a) => a.title).join(', ')}</p>` : ''}
+    <p><b>Stickers:</b> ${stickers}</p>
+    <h2>Ideas to try together</h2><ul>${ideas}</ul>
+    <p class="report-foot">Made on this device by WeKids, a WEFIK product. No account, nothing uploaded.</p>`;
+}
+
+el('printBtn').addEventListener('click', () => {
+  buildReport();
+  window.print();
+});
+
+/* ---------- Children ---------------------------------------------
+   Kept in the grown-ups drawer: add, name, pick a picture, change who
+   is playing, delete. The child only ever meets the start-up picker —
+   big cards with their picture on — and only when there is more than
+   one of them to choose between. */
+
+const kidNow = () => PROFILES.list.find((p) => p.id === PROFILES.active);
+/* A name is used when there is someone to tell it from, or a grown-up
+   gave one. */
+const kidName = () => (PROFILES.list.length > 1 || kidNow().name ? kidNow().name : '');
+
+const escapeHtml = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+function saveProfiles() {
+  try { localStorage.setItem(PROFILES_KEY, JSON.stringify(PROFILES)); return true; } catch { return false; }
+}
+
+function resetQuestion() {
+  const name = kidName();
+  return name ? `Clear ${name}’s stars, garden and stickers and start over?` : 'Clear all stars and start over?';
+}
+
+function markPicked() {
+  try { sessionStorage.setItem('wekids-picked', '1'); } catch { /* asks again next time */ }
+}
+
+function switchProfile(id) {
+  save();
+  saveJourney();
+  PROFILES.active = id;
+  if (!saveProfiles()) return;
+  markPicked();
+  location.reload();
+}
+
+/* A new child starts with nothing earned, and with the languages,
+   sound, age and limit of the child it was added from: the grown-up
+   setting it up has already chosen those once. */
+function addProfile() {
+  if (PROFILES.list.length >= MAX_PROFILES) return;
+  const id = `p${Math.max(...PROFILES.list.map((p) => Number(p.id.slice(1)))) + 1}`;
+  try {
+    localStorage.setItem(profileKey('wekids-v1', id), JSON.stringify({
+      stars: 0, seen: [], muted: state.muted, focusMode: false, langs: state.langs, lang: state.lang, chosen: true,
+    }));
+    localStorage.setItem(profileKey('wekids-journey', id), JSON.stringify({ age: J.age, limit: J.limit, wiggle: J.wiggle }));
+  } catch { return; }
+  PROFILES.list.forEach((p, i) => { if (!p.name) p.name = `Child ${i + 1}`; });
+  const emoji = AVATARS.find((a) => !PROFILES.list.some((p) => p.emoji === a)) || AVATARS[0];
+  PROFILES.list.push({ id, name: `Child ${PROFILES.list.length + 1}`, emoji });
+  saveProfiles();
+  renderKids();
+}
+
+function deleteProfile(id) {
+  const p = PROFILES.list.find((x) => x.id === id);
+  if (!p || id === PROFILES.active) return;
+  if (!confirm(`Delete ${p.name || 'this child'}’s stars, garden and drawings from this device? This can’t be undone.`)) return;
+  ['wekids-v1', 'wekids-journey', 'wekids-drawings'].forEach((base) => {
+    try { localStorage.removeItem(profileKey(base, id)); } catch { /* nothing to remove */ }
+  });
+  PROFILES.list = PROFILES.list.filter((x) => x !== p);
+  saveProfiles();
+  renderKids();
+}
+
+/* Names are typed by a grown-up, so they only ever go in as text. */
+function renderKids() {
+  el('kidList').replaceChildren(...PROFILES.list.map((p) => {
+    const row = mk('div', 'kid');
+    const face = mk('button', 'kid-emo', p.emoji);
+    face.setAttribute('aria-label', 'Change the picture');
+    face.addEventListener('click', () => {
+      const free = AVATARS.filter((a) => a === p.emoji || !PROFILES.list.some((x) => x.emoji === a));
+      p.emoji = free[(free.indexOf(p.emoji) + 1) % free.length];
+      saveProfiles();
+      face.textContent = p.emoji;
+    });
+    const name = document.createElement('input');
+    name.type = 'text';
+    name.maxLength = 20;
+    name.value = p.name;
+    name.placeholder = 'Name';
+    name.autocomplete = 'off';
+    name.spellcheck = false;
+    name.setAttribute('aria-label', 'Child’s name');
+    name.addEventListener('input', () => { p.name = name.value.trim().slice(0, 20); saveProfiles(); });
+    const here = p.id === PROFILES.active;
+    const go = mk('button', 'kid-go', here ? 'Playing' : 'Play');
+    go.disabled = here;
+    go.addEventListener('click', () => switchProfile(p.id));
+    row.append(face, name, go);
+    if (!here) {
+      const del = mk('button', 'kid-del', '<span aria-hidden="true">🗑️</span>');
+      del.setAttribute('aria-label', 'Delete this child');
+      del.addEventListener('click', () => deleteProfile(p.id));
+      row.append(del);
+    }
+    return row;
+  }));
+  el('kidAdd').classList.toggle('is-hidden', PROFILES.list.length >= MAX_PROFILES);
+}
+
+el('kidAdd').addEventListener('click', addProfile);
+
+const whoWrap = el('whoWrap');
+
+function showWho() {
+  el('whoList').replaceChildren(...PROFILES.list.map((p, i) => {
+    const label = p.name || `Child ${i + 1}`;
+    const b = mk('button', 'act-card who-card');
+    b.style.setProperty('--c', `var(${PALETTE[i % PALETTE.length]})`);
+    b.setAttribute('aria-label', label);
+    const name = mk('span', 'menu-label');
+    name.textContent = label;
+    b.append(mk('span', 'act-mark', p.emoji), name);
+    b.addEventListener('click', () => {
+      sfx.pop();
+      if (p.id !== PROFILES.active) { switchProfile(p.id); return; }
+      markPicked();
+      whoWrap.classList.add('is-hidden');
+    });
+    return b;
+  }));
+  whoWrap.classList.remove('is-hidden');
+}
+
+/* ---------- Start-up for the garden ------------------------------- */
+
+checkStickers({ quiet: true });
+renderAgeSwitches();
+
+let pickedThisVisit = true;
+try { pickedThisVisit = sessionStorage.getItem('wekids-picked') === '1'; } catch { /* no picker without storage */ }
+if (PROFILES.list.length > 1 && !pickedThisVisit) showWho();
+
 
 /* ---------- Go ----------------------------------------------- */
 

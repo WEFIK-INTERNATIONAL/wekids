@@ -4,14 +4,47 @@
 
 # WeKids
 
-**Letters, numbers and first words for children aged 3–6, in five languages.**
+**A learning garden for children aged 3–9: first words in five languages, and maths, reading,
+science, puzzles, stories, art and music.**
 WeKids is a calm, tap-to-hear learning board — real photographs, real voices, no ads, no
 accounts — built for a child with a grown-up nearby. It installs as an app on phones, tablets
 and computers, works without a signal, and ships to Android as a Trusted Web Activity.
 
 WeKids is a WEFIK product. Live at **https://wekids.wefik.world**.
 
+## What makes it different
+
+Most learning apps are built to be opened as often and for as long as possible. WeKids is built to
+be **finished**. Each day brings a short adventure of three stops — a warm-up game chosen from
+whatever needs practice, something new, and a **quest that sends the child off the screen** with a
+grown-up ("Count the shoes by the door", "Find something that floats in the bath"). Then Pip, the
+WeKids star, says see you tomorrow. What the child learns grows a **garden that never wilts**: seven
+beds, one for each area of the early-years framework, that only ever grow. A grown-up can set a
+daily limit, and when it is up Pip finishes the game in hand and goes to sleep.
+
 ## What's in it
+
+### Learn & play (ages 3–4, 5–6 and 7–9, picked by a grown-up)
+
+| | |
+|---|---|
+| **Pip and today's adventure** | Pip greets the child on the home screen and shares a fun fact when tapped. The adventure is three stops on a path, a sun lands on the week when they play, and a prize at the end. Missing a day loses nothing. |
+| **Maths** | Counting, more or fewer, adding and taking away with pictures, missing numbers, a number line, telling the time, times tables and fractions. |
+| **Reading** | First sounds, rhymes, ABC order, spelling with letter tiles, reading a word to find its picture, and the missing letter. |
+| **Science** | Weather, animal homes, float or sink, alive or not, everyday and sometimes food, and a fact finder about animals, space and the body. |
+| **Puzzles** | Patterns, odd one out, pairs (pictures, letters, words or times tables) and "what comes first?". |
+| **Stories** | Seven short animated explanations — how a seed grows, egg to chicken, washing hands, being a good friend, day and night, where rain comes from, the Sun and the planets — each ending with one question. |
+| **Create** | A drawing board with a rainbow brush and stickers that puts pictures "on the fridge", story dice, and big-idea questions for brainstorming out loud. |
+| **Music** | A xylophone, four old songs to learn bar by bar, and "Copy Pip", a listening and memory game. |
+| **Calm & move** | Breathing with Pip ("smell the flower, blow out the candle"), a feelings check-in that answers kindly, and wiggles. |
+| **My garden · Stickers · Quests** | The garden's seven beds, a sticker book that says how to earn each one, and quests to do together. |
+| **Children** | Several children on one device — siblings, or a classroom's tablet. Each has their own stars, garden, stickers, age and play time; with more than one, WeKids opens on "Who is playing?" and Pip greets the child by name. Added, named and deleted under ⚙. |
+
+Every game gets a little harder after a set that was nearly all right first time, and a little
+easier after one that wasn't. A wrong answer costs nothing; twice wrong and Pip helps; and the
+answer glows before a child can get upset.
+
+### First words (the fridge door)
 
 | | |
 |---|---|
@@ -23,15 +56,15 @@ WeKids is a WEFIK product. Live at **https://wekids.wefik.world**.
 | **Actions, Feelings, Opposites, Where?** | First verbs, feelings, eight pairs of opposites and six places a ball can be. |
 | **Play** | "Find the lion": ten rounds, four big choices, no way to lose. Plus a listening game for animal sounds. |
 | **🐢 Say it slowly · 🎤 Say it with me** | Clap a word out in beats, then hear it slowly; record yourself and hear it next to the model. Nothing is scored, nothing is uploaded. |
-| **Grown-ups** (hold ⚙) | Progress, languages, the offline download, install, an optional "record your own voice" for any tile, reset, version, privacy and credits. |
+| **Grown-ups** (hold ⚙) | The week (days played, minutes each day), the garden, what the child is doing well and is ready to practise, the child's age, a daily play-time limit, wiggle breaks, a **printable progress report** in the words of the early-years framework, plus languages, the offline download, install, an optional "record your own voice" for any tile, reset, version, privacy and credits. |
 
 Why each of these works the way it does is written down in [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Privacy
 
 No accounts, no analytics, no advertising, no cookies, nothing loaded from another company's
-servers. Progress, settings, downloads and optional grown-up recordings stay in the browser's
-storage on the device. The full policy ships with the app at [`privacy.html`](privacy.html).
+servers, no notifications. Progress, settings, play time, drawings, downloads and optional
+grown-up recordings stay in the browser's storage on the device. The full policy ships with the app at [`privacy.html`](privacy.html).
 
 ## Quick start
 
@@ -55,7 +88,7 @@ WeKids is deliberately small: one page, one stylesheet, one script, no framework
 |---|---|
 | `index.html` | The page: every screen, the grown-ups panel, metadata. |
 | `styles.css` | The whole look — the door, the magnet tiles, every screen, every breakpoint. |
-| `app.js` | The board: content, the language table, speech and recordings, the games, navigation, offline download. Plain JavaScript, no dependencies. |
+| `app.js` | The board: content, the language table, speech and recordings, the games, navigation, offline download — and, in its second half, the learning garden: Pip, the subjects and their games, stories, drawing, music, the adventure, stickers, the time limit and the grown-up's report. Plain JavaScript, no dependencies. |
 | `app/` | Build tooling only. `vite.config.ts` turns the page into `dist/`: self-hosted fonts, a minified and content-hashed script and stylesheet, the version stamped into the panel, and `credits.html` generated from the credit files. `src/sw.ts` is the service worker. |
 | `photos/`, `sounds/` | The photographs and recordings, with their credits (`CREDITS.md`, `credits.json`). |
 | `icons/`, `favicon.ico`, `apple-touch-icon.png`, `og.png` | Generated from `brand/` — do not edit by hand. |
@@ -69,8 +102,12 @@ WeKids is deliberately small: one page, one stylesheet, one script, no framework
 
 A few rules the code depends on:
 
-- **Saved data is an API.** Progress lives in `localStorage` under `wekids-v1`, recordings in the
-  IndexedDB database `wekids-voice`, downloads in the `wekids-media` cache. Tile ids (`LA`, `BL3`,
+- **Saved data is an API.** Progress lives in `localStorage` under `wekids-v1`, the learning
+  garden (age, play time, game results, stickers, the day's adventure) under `wekids-journey`,
+  drawings under `wekids-drawings` — those three are the first child's; every other child's carry
+  a suffix (`wekids-v1:p2`), and the list of children is `wekids-profiles` — recordings in the
+  IndexedDB database `wekids-voice`,
+  downloads in the `wekids-media` cache. Tile ids (`LA`, `BL3`,
   `F0`, …) are what progress remembers — renaming one silently forgets every child's tick on it.
   Data saved under the board's names from before WeKids is moved across once, automatically.
 - **The tests read `app.js`'s top-level names** (`state`, `byId`, `mediaUrls`, …). The build
@@ -92,7 +129,12 @@ The end-to-end suite builds the app and runs it on `vite preview`. It covers nav
 module, the games, content snapshots (`tests/e2e/fixtures/items.json`), tap-target sizes, layouts
 on every screen without sideways scrolling, the install metadata, the offline download, a missing
 file never being cached as a page, and the upgrade path from the pre-WeKids storage and cache
-names — including opening offline afterwards.
+names — including opening offline afterwards. `tests/e2e/learn.spec.js` covers the learning
+garden: the subjects follow the age, a game plays through and is remembered, spelling, pairs, a
+story, the day's adventure, the garden and stickers, the daily limit (and that it waits for the
+game in hand), the printed report and reset. `tests/e2e/profiles.spec.js` covers children: the
+first keeps the original keys, a second starts fresh, the start-up picker, deleting one child's
+data only, and names that are only ever text.
 
 WebKit on Linux needs system libraries once: `sudo npx playwright install-deps webkit`. WebKit is
 not iOS: before a release, check on a real iPhone and iPad that sound plays on the first tap after

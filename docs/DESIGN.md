@@ -1,7 +1,8 @@
 # WeKids design notes
 
-Letters, numbers, pictures and colours on a fridge door, in five languages.
-Built for a 3–6 year old with a grown-up nearby.
+Letters, numbers, pictures and colours on a fridge door, in five languages —
+and, since 1.1, a learning garden of maths, reading, science, puzzles, stories,
+art, music and calm. Built for a child of 3 to 9 with a grown-up nearby.
 
 WeKids is a WEFIK product, served at [wekids.wefik.world](https://wekids.wefik.world).
 
@@ -551,6 +552,187 @@ shelf are ones a child meets in a Bengali-speaking household — eggplant, okra,
 bottle gourd, bitter gourd. When the board is set to বাংলা the tile shows and
 speaks the kitchen name: বেগুন, ঢেঁড়স, লাউ, করলা. These are recorded clips in
 `sounds/bangla/veg/`. In every other language the shelf is in English as usual.
+
+---
+
+## The learning garden
+
+Version 1.1 turns the fridge door into somewhere a child comes back to, for ages 3 to 9. It
+keeps every rule above — nothing to lose, nothing that opens over the page unasked, one language
+at a time on the door — and adds subjects, a mascot, a daily shape and a grown-up's view.
+
+### What the two benchmarks get right, and what they get wrong for a child
+
+**CoComelon** holds very young children with saturated colour, round friendly faces, music, and
+above all *repetition*: the same characters, the same routines (bath, teeth, bed), songs whose
+lines come round again. Those are real strengths and WeKids uses them — the six magnet colours,
+Pip's face, short songs, stories about routines a child lives through. What it does not take is
+the pace. CoComelon cuts every few seconds and never stops on its own; fast, fantastical cartoons
+have been measured to leave four-year-olds with worse self-control straight afterwards than a
+slow show or drawing (Lillard & Peterson, *Pediatrics*, 2011). So nothing here plays on by
+itself: a story is a page the child turns, a scene holds still while it is read, and every
+activity ends.
+
+**Duolingo** is the best-studied habit machine in learning: a path that always shows the next
+step, short lessons, instant feedback with sound, celebrations, a streak, reminders, leagues,
+lives. WeKids keeps the parts that help learning and drops the parts that work by pressure:
+
+| Duolingo | WeKids | Why |
+|---|---|---|
+| A path, one node lit | **Today's adventure**: three stops, the next one bouncing | A child always knows what to do next |
+| Short lessons, instant "ding" | Five to eight questions, a chime and confetti on each right answer | Immediate feedback is what makes practice stick |
+| Adaptive practice, mistakes review | The warm-up stop is the game with the lowest first-time score; every game steps up or down after each set | Just hard enough — the zone where learning happens |
+| Streak, lost if a day is missed | **Suns on the week**: a day played gets one; a day missed takes nothing away | Loss aversion is pressure, and pressure on a five-year-old is anxiety |
+| Hearts: mistakes cost lives | Mistakes cost nothing; twice wrong and Pip helps; then the answer glows | Errors are how a child finds out — punishing them teaches not to try |
+| Leagues and leaderboards | None | Comparison with strangers is no motivation at five |
+| Guilt-tripping notifications | No notifications at all | The app doesn't reach out to a child; a grown-up opens it |
+| Endless lessons | The adventure ends, and the day's limit puts Pip to sleep | The goal is a habit of learning, not of screen time |
+
+### The principles underneath
+
+- **Active, engaged, meaningful, social** — the four things that separate an educational app
+  from one that is only labelled so (Hirsh-Pasek et al., *Psychological Science in the Public
+  Interest*, 2015). Every game asks the child to *do* something; nothing decorative competes with
+  the question; the content is the child's own world (routines, food, weather, animals); and the
+  quests, big ideas and story dice are made to be done with a grown-up.
+- **Competence, autonomy, relatedness** (self-determination theory). Stickers and the garden
+  report what the child can do; the child picks the order of the adventure and anything on the
+  home screen; Pip and the grown-up are the company.
+- **Praise the trying, not the child** (Mueller & Dweck, 1998). End cards say "You kept on
+  trying — that's how brains grow strong", never "You're so clever".
+- **Remembering is learning** (Roediger & Karpicke, 2006). Each story ends with one question, so
+  it is recalled, not only watched.
+- **Little and often, then off.** The American Academy of Pediatrics (2016) and the WHO (2019)
+  both put about an hour a day as the ceiling for the youngest children, ideally shared with a
+  grown-up. The adventure takes ten to fifteen minutes.
+- **Nothing to sell, nothing collected.** The UK Children's Code asks services for children to
+  avoid nudges that keep them online and to collect only what is needed. WeKids collects nothing
+  at all: progress lives on the device, and the report is printed from it.
+
+### The USP: learning that grows, and knows when to stop
+
+The child sees a **garden** with seven beds. Each is one of the seven areas of learning in the
+early-years framework schools in England report against — literacy, mathematics, understanding
+the world, communication and language, expressive arts and design, personal social and emotional
+development, physical development — so a parent sees breadth at a glance and a teacher reads the
+report in the words they already use. Beds grow from seed to full bloom (a butterfly arrives) and
+**never wilt**: a week away finds the garden exactly as it was, waiting.
+
+Every day's **adventure** ends with a **quest off the screen** — count the shoes by the door, find
+something that floats, give someone a hug — done with a grown-up and ticked when the child comes
+back. That is the "We" in WeKids, and the brand mark's two tiles: the big one is the grown-up, the
+small amber star is the child. Pip is that star.
+
+### Pip
+
+Pip is the star from the logo, given a face — so the mascot and the brand are one thing. Drawn as
+SVG in the page: no file to load, sharp at any size, five moods (idle with a slow float and a
+blink, happy, cheering, thinking, sleepy). Pip speaks only when tapped or when the child has just
+done something, never on arrival: the board still makes no sound before the first touch. Tapping
+Pip on the home screen gives a fun fact or a kind line.
+
+### Ages, and difficulty
+
+A grown-up picks 3–4, 5–6 or 7–9 (asked once with the languages, changeable under ⚙; boards
+from before 1.1 start on 5–6). The age decides which games a subject offers — no times tables
+for a three-year-old, no counting apples for an eight-year-old — and where each game starts on
+a five-step difficulty ladder. After every set the game moves itself: up a step after one that
+was 85 % right first time, down after one under 50 %. The child never sees a level; the grown-up
+sees "Doing well" and "Ready to practise". The youngest get three answers to choose from, the
+rest four.
+
+The home screen reorders itself by age: little ones see the first-word modules first, older
+children the subjects.
+
+### The games, by kind
+
+So that it never becomes "another quiz", the subjects use eleven kinds of activity: pick the
+answer; tap in order (spelling, number lines, ABC order, what comes first); pairs; stories;
+drawing; story dice; big ideas; xylophone, songs and "Copy Pip"; breathing; a feelings check-in;
+and wiggles. Questions are generated, not listed, so a game played twice is two different games,
+and the generators are checked for exactly one right answer and no duplicate choices at every
+age and difficulty.
+
+Sorting questions (float or sink, alive or not, everyday or sometimes food) show two big bins,
+because a sort should look like one. "Sometimes food", not "bad food": a treat is not a sin.
+
+Maths shows the things before the numbers for the youngest — five apples and three more, a duck
+swimming away greyed out — and the bare sum from seven. Things to count sit five to a row, so seven
+reads as five and two. Asked for help, Pip counts along and the things light up one at a time.
+
+### Making things earns no stars
+
+Drawing, story dice, big ideas and free play on the xylophone give no stars. Preschoolers who
+were promised a reward for drawing went on to draw *less* once it stopped (Lepper, Greene &
+Nisbett, 1973). Making things is already its own reward, so here the reward is the fridge (a
+drawing goes on it, with a magnet) and the garden's art bed growing. Songs and "Copy Pip" are
+practice and keep their stars.
+
+### Calm, and moving
+
+Breathing is "smell the flower, blow out the candle" — the version children are taught at
+school — with a circle that grows over four seconds and shrinks over four and a half, and a tone
+that rises and falls with it. The feelings check-in answers every face kindly and with something
+to do; angry and scared offer the breathing straight away. Every fifteen minutes of play, between
+games, a **wiggle break** asks the child to stand up and move while Pip counts.
+
+### The day's limit
+
+Minutes count only while the page is in sight and has been touched in the last minute and a half,
+so a tablet left on the side doesn't run up a day. When a grown-up's limit is reached, Pip waits
+for the game in hand to end — the same courtesy the quiet updates show — then goes to sleep under
+a moon, and the garden with it. Only a held press, a grown-up's, gives ten more minutes. If the
+game in hand runs five minutes past the limit, it stops anyway and comes back where it was if more
+time is given. The default is 30 minutes; it can be off.
+
+### For grown-ups and schools
+
+Held ⚙ now opens on the week: a sun for each day played, minutes per day as bars, each garden bed's
+stage, what the child is doing well and what is ready to practise, the stickers and the quests done
+together. **Print a progress report** lays the same out as a page in the early-years areas, with
+three ideas to try together — made in the browser, so nothing is sent anywhere to make it.
+
+### What is stored
+
+Everything new lives under `wekids-journey` in `localStorage` (the first child's; see
+*Children*) — the age, the limit, minutes for the
+last three weeks, each game's sets, questions and first-time rights, stickers, stories watched, the
+day's adventure — read back field by field so a damaged save can't break the board. Drawings, at
+most eight, small JPEGs, live under `wekids-drawings`; a full storage drops the oldest. `wekids-v1`
+is unchanged. Reset clears the journey but keeps the age, the limit and the drawings.
+
+### Children
+
+Siblings share a tablet and a classroom shares a few, so a device can hold up to eight children.
+Each has their own stars, ticks, garden, stickers, adventure, age and play-time limit. Languages
+and sound are each child's too, copied from the child they were added from, because the grown-up
+setting up the second child has already chosen them once.
+
+**The first child is the board as it was.** Their progress stays under `wekids-v1`,
+`wekids-journey` and `wekids-drawings`, so a board from before children existed loses nothing and
+its saved data keeps the shape everything depends on. Every other child's keys carry a suffix —
+`wekids-v1:p2` — and the list of children lives in `wekids-profiles`. The child is settled before
+anything else is read, and changing child saves and reloads the page, so none of the rest of the
+code ever has to know there is more than one. A reload is a second on a board that is already
+cached, and it can't leave one child's tick on another child's tile.
+
+**Picking is the child's, managing is the grown-up's.** With more than one child, the board opens
+on "Who is playing?": a big card each, a colour and an animal on it, which a child who can't read
+their name can still find. It asks once a visit — reloads and updates in the same visit don't ask
+again — and there is no way past it but a card. Adding, naming, changing a picture, switching and
+deleting are in the held ⚙ drawer; the child playing can't be deleted, and deleting asks first.
+Names are typed by a grown-up and only ever go into the page as text.
+
+With a name, Pip says it ("Good morning, Maya!"), and the week, the report and the reset question
+say whose they are.
+
+### What is not here yet
+
+The learning garden is English-only, for the reason the first game is (see "The game stays in
+English"). Real recorded narration would beat the device voice for the stories. A classroom of
+tablets would also like one teacher's view across devices, which needs a server and accounts —
+the thing WeKids deliberately doesn't have — so it waits for a design that keeps children's data
+off it.
 
 ---
 
