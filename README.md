@@ -195,6 +195,11 @@ npm run android:apk      # the signed release APK for the download page
 
 ## Deploying
 
+**The front door.** Someone opening the site in a browser for the first time is sent to
+`welcome.html` by `first.js`, the first script in the page; anyone who has played, an installed app
+(PWA or the Android app), a shortcut (`?screen=`) and "Play" on the welcome page (`?play`, which is
+remembered) go straight to the app at `/`.
+
 Every push to `main` deploys: Vercel's Git integration builds the site with `vercel.json`
 (`npm --prefix app ci`, `npm --prefix app run build`, serving `dist/` with the same headers as
 `_headers`). The live address is **https://wekids.wefik.in**, the custom domain on that Vercel
@@ -254,6 +259,8 @@ CC BY, CC BY-SA, GFDL, CC0 and public domain, and the English/Spanish/French spo
 were made with Piper (MIT). Attribution is in [photos/CREDITS.md](photos/CREDITS.md) and
 [sounds/CREDITS.md](sounds/CREDITS.md), and ships inside the app as `credits.html`, linked from the
 Grown-ups panel. The typefaces (Baloo 2, Baloo Da 2, Baloo Bhaijaan 2, Andika) are under the SIL
-Open Font License.
+Open Font License. The welcome page scrolls with [Lenis](https://github.com/darkroomengineering/lenis)
+(MIT) and [GSAP](https://gsap.com) with ScrollTrigger (GSAP's no-charge Standard License), served
+from the site itself under `vendor/`.
 
 WeKids' own code, design and brand are © WEFIK. All rights reserved.

@@ -41,6 +41,9 @@ export default defineConfig({
   reporter: process.env.CI ? 'line' : 'html',
   use: {
     baseURL: url,
+    /* Every test is someone who has met WeKids already; the welcome page's
+       own tests start from an empty browser. */
+    storageState: { cookies: [], origins: [{ origin: url, localStorage: [{ name: 'wekids-welcomed', value: '1' }] }] },
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },

@@ -3203,7 +3203,9 @@ a.soft-btn { display: block; text-align: center; text-decoration: none; }
   transform: translateX(-50%);
   animation: toast-in 0.4s var(--ease-pop);
 }
-#voiceSelect { max-width: 62%; min-width: 0; text-overflow: ellipsis; }
+#voiceSelect { flex: 1; max-width: none; min-width: 0; text-overflow: ellipsis; }
+.voice-try { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; font-size: 15px; color: var(--m4); background: rgba(46, 107, 212, 0.10); }
+.voice-try:active { transform: scale(0.92); }
 .voice-row--select { gap: 10px; }
 .install-help { margin: 0 0 12px; }
 /* Two by two, worded answers take half the height of a column of four. */

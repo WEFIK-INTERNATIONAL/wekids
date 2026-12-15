@@ -14,7 +14,7 @@ const out = fileURLToPath(new URL('../public', import.meta.url));
 
 export const PUBLIC_FILES = [
   'manifest.webmanifest', '_headers', 'favicon.ico', 'apple-touch-icon.png', 'og.png',
-  '404.html', 'privacy.html', 'welcome.html', 'get.html', 'get.js', 'site.css', 'doc.css', 'robots.txt', 'sitemap.xml', '.well-known',
+  '404.html', 'privacy.html', 'welcome.html', 'get.html', 'get.js', 'first.js', 'welcome.js', 'site.css', 'doc.css', 'robots.txt', 'sitemap.xml', '.well-known',
   'icons', 'photos', 'sounds',
 ];
 
@@ -28,4 +28,16 @@ for (const f of PUBLIC_FILES) {
     filter: (src) => !src.endsWith('.md') && !src.endsWith('credits.json'),
   });
 }
-console.log(`sync-public: ${PUBLIC_FILES.length} entries copied to app/public/`);
+/* The welcome page's scrolling: Lenis (MIT) and GSAP with ScrollTrigger
+   (GSAP's no-charge standard licence), served from this site like
+   everything else, since the page may load nothing from anywhere else. */
+const VENDOR = {
+  'lenis.min.js': 'lenis/dist/lenis.min.js',
+  'gsap.min.js': 'gsap/dist/gsap.min.js',
+  'ScrollTrigger.min.js': 'gsap/dist/ScrollTrigger.min.js',
+};
+mkdirSync(join(out, 'vendor'), { recursive: true });
+for (const [name, from] of Object.entries(VENDOR)) {
+  cpSync(fileURLToPath(new URL(`../node_modules/${from}`, import.meta.url)), join(out, 'vendor', name));
+}
+console.log(`sync-public: ${PUBLIC_FILES.length} entries and ${Object.keys(VENDOR).length} vendor scripts copied to app/public/`);

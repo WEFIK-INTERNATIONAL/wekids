@@ -2,6 +2,32 @@
 
 All notable changes to WeKids. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.3.0 — 2026-12-15
+
+**A front door.** Someone opening wekids.wefik.in in a browser for the first time now meets WeKids
+on its welcome page, rebuilt to feel like the product it introduces.
+
+### Added
+- **The welcome page first** for new visitors (`first.js`, the first script in the app's page).
+  Anyone who has played, an installed app (PWA or the Android app), a shortcut, and "Play" on the
+  welcome page go straight in; "Play" is remembered.
+- **"Try WeKids"**: one chooser with two ways in for the device in hand — on Android, the app or the
+  browser; on iPhone and iPad, Safari now and how to keep it on the Home Screen; on a computer, the
+  browser and installing (where the browser offers it) or putting it on a phone; on a TV, the
+  browser. "All the ways" leads to the download page.
+- **The welcome page, rebuilt**: smooth scrolling with Lenis, and a scroll-driven 3D tour with GSAP
+  ScrollTrigger — the phone turns to face you and comes closer, a finger taps Maths, taps the right
+  answer, Pip cheers, then the Journey and the friends, a step and a caption at a time. Then the
+  subjects as a bento, the numbers, grown-ups, schools, "Free", questions and a last call. It all
+  reads without a script, and with reduced motion the tour is simply its five steps.
+- `npm run brand -- tour URL` draws the tour's frames from the real app and prints where the taps land.
+
+### Changed
+- The grown-ups' voice list shows the five best voices (and the one chosen), not every voice the
+  device has — Edge on Windows lists dozens — with the "hear it" button beside it and a one-line
+  note, hidden when there are no voices to pick.
+- The download page's "Open WeKids" links open the app (`?play`) rather than the front door.
+
 ## 2.2.0 — 2026-12-15
 
 **wekids.wefik.in, and a smoother start.** WeKids lives at https://wekids.wefik.in; it opens with

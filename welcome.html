@@ -6,6 +6,7 @@
 <title>WeKids — a learning garden for children aged 3 to 9</title>
 <meta name="description" content="WeKids is a free learning app for ages 3–9: maths, reading, science, puzzles, stories, drawing and music, in five languages, with an endless Journey of games that adapts to each child. No ads, no accounts, works offline. A WEFIK product.">
 <link rel="canonical" href="https://wekids.wefik.in/welcome.html">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F4F7FA">
 <link rel="icon" href="icons/wekids.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -20,119 +21,159 @@
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"WeKids","url":"https://wekids.wefik.in/","applicationCategory":"EducationalApplication","operatingSystem":"Web, Android, iOS, Windows, macOS, ChromeOS","inLanguage":["en","bn","es","fr","ar"],"audience":{"@type":"PeopleAudience","suggestedMinAge":3,"suggestedMaxAge":9},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"WEFIK","url":"https://wefik.world"},"image":"https://wekids.wefik.in/og.png?v=2"}
 </script>
 <link rel="stylesheet" href="site.css">
+<script src="vendor/gsap.min.js" defer></script>
+<script src="vendor/ScrollTrigger.min.js" defer></script>
+<script src="vendor/lenis.min.js" defer></script>
+<script src="welcome.js" defer></script>
 </head>
 <body>
 <header>
   <div class="wrap bar">
-    <a class="brand" href="./" aria-label="WeKids — open the app">
+    <a class="brand" href="welcome.html" aria-label="WeKids — top of the page">
       <svg viewBox="40 48 432 412" aria-hidden="true"><g transform="rotate(-7 194 202)"><rect x="56" y="64" width="276" height="276" rx="62" fill="#2E6BD4"/><path d="M108 142 L148 268 L194 178 L240 268 L280 142" fill="none" stroke="#fff" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(9 375 357)"><rect x="300" y="282" width="150" height="150" rx="36" fill="#F2A122"/><path d="M375 314 L386.8 342.8 L417.8 345.1 L394 365.2 L401.5 395.4 L375 379 L348.5 395.4 L356 365.2 L332.2 345.1 L363.2 342.8 Z" fill="#fff"/></g></svg>
       <span>We<b>Kids</b></span>
     </a>
-    <nav aria-label="On this page"><a href="#games">Games</a><a href="#parents">Parents</a><a href="#schools">Schools</a><a href="get.html">Get the app</a></nav>
-    <a class="btn" href="./">Open WeKids</a>
+    <nav aria-label="On this page"><a href="#tour">How it works</a><a href="#subjects">Subjects</a><a href="#parents">Parents</a><a href="#schools">Schools</a></nav>
+    <a class="btn" href="get.html" data-try>Try WeKids</a>
   </div>
 </header>
 
 <main>
-  <div class="wrap hero">
-    <div>
-      <h1>A learning garden that <span>grows with your child.</span></h1>
-      <p class="lede">Maths, reading, science, puzzles, stories, art and music for ages 3 to 9 — an endless Journey of games that adjusts to each child, so learning never runs out and never gets boring.</p>
-      <div class="ctas">
-        <a class="btn" href="./"><span class="emo" aria-hidden="true">🌱</span> Start learning — free</a>
-        <a class="btn btn--ghost" href="get.html"><span class="emo" aria-hidden="true">📲</span> Get the app</a>
+  <section class="w-hero">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow">Free · Ages 3–9 · No ads, ever</p>
+        <h1>A learning garden that <em>grows</em> with your child.</h1>
+        <p class="lede">Maths, reading, science, puzzles, stories, art and music — an endless Journey of games that adjusts to each child, so learning never runs out and never gets boring.</p>
+        <div class="ctas">
+          <a class="btn" href="get.html" data-try><span class="emo" aria-hidden="true">🌱</span> Try WeKids — free</a>
+          <a class="btn btn--ghost" href="#tour">See how it works</a>
+        </div>
+        <ul class="trust" aria-label="At a glance"><li>No accounts</li><li>Works offline</li><li>Five languages</li></ul>
       </div>
-      <ul class="chips" aria-label="At a glance">
-        <li>Ages 3–9</li><li>English · বাংলা · Español · Français · العربية</li><li>No ads</li><li>No accounts</li><li>Works offline</li>
+      <div class="hero-device" aria-hidden="true">
+        <div class="float">
+          <div class="device"><div class="screen"><img src="icons/tour-1-home.jpg" width="780" height="1688" alt="" fetchpriority="high"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tour" id="tour" aria-label="How WeKids works">
+    <div class="wrap tour-stage">
+      <div>
+        <ol class="caps">
+          <li class="cap"><span class="cap-n">01</span><h3>One tap to start</h3><p>Big, bright buttons a three-year-old can find on their own. Every tap says its name out loud.</p></li>
+          <li class="cap"><span class="cap-n">02</span><h3>Never the same question twice</h3><p>Each question is made fresh, at your child's level, from more than fifty games.</p></li>
+          <li class="cap"><span class="cap-n">03</span><h3>A cheer for every right answer</h3><p>Pip jumps and the stars fly. A wrong answer only gets a kind “try again”.</p></li>
+          <li class="cap"><span class="cap-n">04</span><h3>A Journey that never ends</h3><p>World after world of levels, each a different game, each world with an animal friend.</p></li>
+          <li class="cap"><span class="cap-n">05</span><h3>Friends to find</h3><p>Stars fill an egg that hatches an animal friend, with a real fact to learn.</p></li>
+        </ol>
+        <div class="tour-progress" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
+      </div>
+      <div class="tour-device" aria-hidden="true">
+        <div class="device">
+          <div class="screen">
+            <img src="icons/tour-1-home.jpg" width="780" height="1688" alt="" loading="lazy" decoding="async">
+            <img src="icons/tour-2-game.jpg" width="780" height="1688" alt="" loading="lazy" decoding="async">
+            <img src="icons/tour-3-cheer.jpg" width="780" height="1688" alt="" loading="lazy" decoding="async">
+            <img src="icons/tour-4-journey.jpg" width="780" height="1688" alt="" loading="lazy" decoding="async">
+            <img src="icons/tour-5-friends.jpg" width="780" height="1688" alt="" loading="lazy" decoding="async">
+            <span class="finger"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="subjects">
+    <div class="wrap">
+      <h2 class="reveal">Everything a young mind is curious about</h2>
+      <p class="sub reveal">Fifty-one games across every early subject. Get one right first time and the next is a little harder; find one tricky and the next is a little easier.</p>
+      <div class="bento">
+        <div class="card card--hero reveal"><span class="emo" aria-hidden="true">🧭</span><h3>The Journey</h3><p>Sunny Meadow, Bubble Bay, Jumbo Jungle, Star Station, Dino Valley and more — worlds of levels that never run out, every level a different game.</p></div>
+        <div class="card reveal"><span class="emo" aria-hidden="true">🔢</span><h3>Maths</h3><p>Counting to times tables, number bubbles and a beat-your-best sprint.</p></div>
+        <div class="card reveal"><span class="emo" aria-hidden="true">📖</span><h3>Reading</h3><p>First sounds, rhymes, spelling, and tracing letters with a finger.</p></div>
+        <div class="card reveal"><span class="emo" aria-hidden="true">🔬</span><h3>Science</h3><p>Animal homes, weather, float or sink, and 160 real photographs.</p></div>
+        <div class="card reveal"><span class="emo" aria-hidden="true">🧩</span><h3>Puzzles</h3><p>Photo jigsaws, dot to dot, patterns and a mystery photo.</p></div>
+        <div class="card card--wide reveal"><span class="emo" aria-hidden="true">📚</span><h3>Stories that explain</h3><p>How a seed grows, where rain comes from, day and night — each ending with a question.</p></div>
+        <div class="card card--wide reveal"><span class="emo" aria-hidden="true">🎨</span><h3>Make things</h3><p>A drawing board, a colouring book, a xylophone with songs, story dice and big questions.</p></div>
+        <div class="card reveal"><span class="emo" aria-hidden="true">🫧</span><h3>Calm and move</h3><p>Breathing with Pip, feelings, and wiggle breaks.</p></div>
+        <div class="card reveal"><span class="emo" aria-hidden="true">🥚</span><h3>Friends to hatch</h3><p>Twenty-eight animal friends, each with a real fact.</p></div>
+        <div class="card reveal"><span class="emo" aria-hidden="true">🌍</span><h3>Five languages</h3><p>English, বাংলা, Español, Français and العربية.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <ul class="stats">
+        <li class="reveal"><b>51</b><span>games, made fresh every time</span></li>
+        <li class="reveal"><b>5</b><span>languages, with real voices</span></li>
+        <li class="reveal"><b>0</b><span>ads, accounts or purchases</span></li>
+        <li class="reveal"><b>8</b><span>children on one device</span></li>
       </ul>
     </div>
-    <div class="phones">
-      <img class="phone" src="icons/shot3-phone-home.jpg" width="824" height="1830" alt="The WeKids home screen: Pip the star, today's adventure, the Journey and the subjects">
-      <img class="phone" src="icons/shot3-phone-journey.jpg" width="824" height="1830" alt="The Journey: worlds of levels, each one a different game">
-    </div>
-  </div>
-
-  <section id="games">
-    <div class="wrap">
-      <h2>Never the same lesson twice</h2>
-      <p class="sub">Every question, bubble, photo and puzzle is made fresh at your child's level, across more than fifty games. Get one right first time and the next is a little harder; find one tricky and the next is a little easier.</p>
-      <div class="grid">
-        <div class="card"><span class="emo" aria-hidden="true">🧭</span><h3>The Journey</h3><p>Worlds of levels — a meadow, the sea, a jungle, space, dino valley — that never run out. Every level a different game; every world brings an animal friend.</p></div>
-        <div class="card"><span class="emo" aria-hidden="true">🗺️</span><h3>Today's adventure</h3><p>Three stops a day: practice picked from what needs it, something new, and a quest to do away from the screen together.</p></div>
-        <div class="card"><span class="emo" aria-hidden="true">🔢</span><h3>Maths</h3><p>Counting, adding, taking away, number lines, telling the time, times tables, fractions, number bubbles and a beat-your-best sprint.</p></div>
-        <div class="card"><span class="emo" aria-hidden="true">📖</span><h3>Reading</h3><p>First sounds, rhymes, spelling, reading, ABC order, and tracing letters with a finger — in five alphabets.</p></div>
-        <div class="card"><span class="emo" aria-hidden="true">🔬</span><h3>Science and the world</h3><p>Animal homes, float or sink, living things, weather, healthy food, a fact finder, and more than 160 real photographs to explore.</p></div>
-        <div class="card"><span class="emo" aria-hidden="true">🧩</span><h3>Puzzles</h3><p>Photo jigsaws, dot to dot, patterns, pairs, odd one out and a mystery photo that slowly comes into focus.</p></div>
-        <div class="card"><span class="emo" aria-hidden="true">📚</span><h3>Stories that explain</h3><p>Short animated stories — how a seed grows, where rain comes from, day and night, being a good friend — each ending with a question.</p></div>
-        <div class="card"><span class="emo" aria-hidden="true">🎨</span><h3>Make things</h3><p>A drawing board, a colouring book, a xylophone with songs to learn, story dice and big questions to think out loud.</p></div>
-        <div class="card"><span class="emo" aria-hidden="true">🫧</span><h3>Calm and move</h3><p>Breathing with Pip, a feelings check-in that answers kindly, and wiggle breaks to get up and move.</p></div>
-        <div class="card"><span class="emo" aria-hidden="true">🥚</span><h3>Friends to find</h3><p>Stars fill an egg that hatches an animal friend with a real fact. A garden grows with everything learned — and never wilts.</p></div>
-      </div>
-    </div>
   </section>
 
-  <section id="parents" class="band">
+  <section id="parents">
     <div class="wrap split">
       <div>
-        <h2>For grown-ups: in control, and in the picture</h2>
+        <h2 class="reveal">For grown-ups: in control, and in the picture</h2>
         <ul class="ticks">
-          <li><b>No ads, no accounts, nothing uploaded.</b> Progress stays on your device. There is nothing to sign up for.</li>
-          <li><b>A daily time limit</b> that waits for the game in hand to finish, then puts Pip to sleep.</li>
-          <li><b>See the week:</b> days played, minutes each day, what your child is doing well and what is ready to practise.</li>
-          <li><b>Up to eight children</b> on one device, each with their own progress.</li>
-          <li><b>Mistakes cost nothing.</b> Praise for trying, never pressure, no guilt-trip streaks or notifications.</li>
-          <li><b>Back up and move</b> everything to a new device in one small file.</li>
+          <li class="reveal"><b>Nothing is uploaded.</b> Progress stays on your device, with nothing to sign up for.</li>
+          <li class="reveal"><b>A daily time limit</b> that lets the game in hand finish, then puts Pip to sleep.</li>
+          <li class="reveal"><b>See the week:</b> days played, minutes, what your child does well and what to practise.</li>
+          <li class="reveal"><b>Mistakes cost nothing.</b> Praise for trying; no streaks to lose, no nagging.</li>
+          <li class="reveal"><b>Move to a new device</b> with one small backup file.</li>
         </ul>
       </div>
-      <img class="wide-shot" src="icons/shot3-wide.jpg" width="1280" height="800" loading="lazy" alt="WeKids on a laptop">
+      <img class="wide-shot reveal" src="icons/shot3-wide.jpg" width="1280" height="800" loading="lazy" decoding="async" alt="WeKids on a laptop: Pip, today's adventure, the Journey and the subjects">
     </div>
   </section>
 
-  <section id="schools">
+  <section id="schools" class="band">
     <div class="wrap">
-      <h2>For schools and nurseries</h2>
-      <p class="sub">WeKids works on the tablets you already have, with no logins to manage and no pupil data leaving the device.</p>
+      <h2 class="reveal">For schools and nurseries</h2>
+      <p class="sub reveal">It works on the tablets you already have, with no logins to manage and no pupil data leaving the device.</p>
       <div class="grid">
-        <div class="card"><span class="emo" aria-hidden="true">📋</span><h3>Reports in EYFS terms</h3><p>A printable progress report in the seven early-years areas of learning, with ideas to try next.</p></div>
-        <div class="card"><span class="emo" aria-hidden="true">👧</span><h3>Shared tablets</h3><p>Each child picks their own picture to start; their progress, level and limits stay their own.</p></div>
-        <div class="card"><span class="emo" aria-hidden="true">📶</span><h3>Offline first</h3><p>Download the photos and sounds once and WeKids runs with no connection at all.</p></div>
-        <div class="card"><span class="emo" aria-hidden="true">🌍</span><h3>Five languages</h3><p>Letters, numbers and first words in English, Bangla, Spanish, French and Arabic, with real recorded voices.</p></div>
+        <div class="card reveal"><span class="emo" aria-hidden="true">📋</span><h3>Reports in EYFS terms</h3><p>A printable report in the seven early-years areas, with ideas to try next.</p></div>
+        <div class="card reveal"><span class="emo" aria-hidden="true">👧</span><h3>Shared tablets</h3><p>Each child picks their own picture to start; their progress stays their own.</p></div>
+        <div class="card reveal"><span class="emo" aria-hidden="true">📶</span><h3>Offline first</h3><p>Download the photos and sounds once; then no Wi-Fi is needed.</p></div>
+        <div class="card reveal"><span class="emo" aria-hidden="true">📺</span><h3>Any screen</h3><p>Phones, tablets, laptops and classroom TVs, remote control included.</p></div>
       </div>
-      <p class="sub" style="margin-top:24px">Questions about using WeKids in your setting? <a href="https://wefik.world">Contact WEFIK</a>.</p>
-    </div>
-  </section>
-
-  <section id="install" class="band">
-    <div class="wrap">
-      <h2>On every device</h2>
-      <p class="sub">WeKids runs in any modern browser and installs like an app — with its own icon, full screen, and working offline. <a href="get.html">Every way to get it →</a></p>
-      <div class="grid">
-        <div class="card"><span class="emo" aria-hidden="true">🤖</span><h3>Android phones and tablets</h3><p>Download the <a href="get.html#opt-android">WeKids app</a>, or open WeKids in Chrome and tap <b>Install</b>.</p></div>
-        <div class="card"><span class="emo" aria-hidden="true">🍎</span><h3>iPhone and iPad</h3><p>Open WeKids in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</p></div>
-        <div class="card"><span class="emo" aria-hidden="true">💻</span><h3>Computers</h3><p>In Chrome or Edge, click the install icon in the address bar. On a Mac in Safari, choose <b>File → Add to Dock</b>.</p></div>
-        <div class="card"><span class="emo" aria-hidden="true">📺</span><h3>Big screens</h3><p>Works on large monitors and smart-TV browsers, and with a TV remote's arrow keys.</p></div>
-      </div>
+      <p class="sub reveal" style="margin-top:24px">Using WeKids in your setting? <a href="https://wefik.world">Contact WEFIK</a>.</p>
     </div>
   </section>
 
   <section>
     <div class="wrap">
-      <div class="price">
+      <div class="price reveal">
         <div class="big">Free</div>
-        <p>Every game, every subject, every language. No ads and nothing to buy inside the app.</p>
-        <a class="btn" href="./"><span class="emo" aria-hidden="true">🌱</span> Start learning now</a>
+        <p>Every game, every subject, every language. No ads and nothing to buy inside.</p>
+        <a class="btn" href="get.html" data-try><span class="emo" aria-hidden="true">🌱</span> Try WeKids</a>
       </div>
     </div>
   </section>
 
   <section>
     <div class="wrap">
-      <h2>Questions</h2>
+      <h2 class="reveal">Questions</h2>
       <details><summary>Which ages is WeKids for?</summary><p>Three to nine. A grown-up picks 3–4, 5–6 or 7–9, and every game then adjusts itself to the child as they play.</p></details>
-      <details><summary>Is it safe for my child?</summary><p>There are no ads, no chats, no links to social media, no purchases, and no accounts. Nothing your child does is sent anywhere. The grown-up settings open only when held down. Read the <a href="privacy.html">privacy policy</a>.</p></details>
+      <details><summary>Is it safe for my child?</summary><p>No ads, no chats, no social links, no purchases and no accounts. Nothing your child does is sent anywhere, and the grown-up settings open only when held down. Read the <a href="privacy.html">privacy policy</a>.</p></details>
       <details><summary>How much screen time does it use?</summary><p>Today's adventure is three short stops and ends with a quest away from the screen. You can set a daily limit, and there's a wiggle break every fifteen minutes.</p></details>
-      <details><summary>Does it work without the internet?</summary><p>Yes. Once installed it opens offline, and the grown-ups panel can download every photo and sound for trips and planes.</p></details>
-      <details><summary>What happens to progress if we change device?</summary><p>Save a backup file from the grown-ups panel and open it on the new device.</p></details>
+      <details><summary>Does it work without the internet?</summary><p>Yes. Once opened it works offline, and the grown-ups panel can download every photo and sound for trips and planes.</p></details>
+      <details><summary>Android app, or the browser?</summary><p>They are the same WeKids. The Android app has its own icon and opens full screen; the browser needs nothing installed. <a href="get.html">Every way to get it</a>.</p></details>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="cta-band reveal">
+        <h2>Ready when they are.</h2>
+        <p>Free on phones, tablets, computers and TVs. It takes a tap to start.</p>
+        <a class="btn" href="get.html" data-try><span class="emo" aria-hidden="true">🌱</span> Try WeKids — free</a>
+      </div>
     </div>
   </section>
 </main>
@@ -140,8 +181,38 @@
 <footer>
   <div class="wrap">
     <span><b>WeKids</b> · A WEFIK product</span>
-    <nav aria-label="More"><a href="./">Open the app</a>&nbsp;·&nbsp;<a href="get.html">Get the app</a>&nbsp;·&nbsp;<a href="privacy.html">Privacy</a>&nbsp;·&nbsp;<a href="credits.html">Credits</a></nav>
+    <nav aria-label="More"><a href="./?play">Open the app</a>&nbsp;·&nbsp;<a href="get.html">Get the app</a>&nbsp;·&nbsp;<a href="privacy.html">Privacy</a>&nbsp;·&nbsp;<a href="credits.html">Credits</a></nav>
   </div>
 </footer>
+
+<!-- "Try WeKids": two ways in, chosen for this device (welcome.js shows
+     the right group and opens it). -->
+<dialog class="chooser" id="chooser" aria-labelledby="chooserTitle">
+  <div class="chooser-in">
+    <button class="chooser-close" type="button" data-close aria-label="Close">✕</button>
+    <div data-for="android" hidden>
+      <h2 id="chooserTitle">Get WeKids on this phone</h2>
+      <a class="choice choice--main" href="https://github.com/WEFIK-INTERNATIONAL/wekids/releases/download/android-v2.2.0/wekids.apk" data-apk><span class="emo" aria-hidden="true">🤖</span><b>Install the Android app</b><small>1.4 MB · its own icon · works offline</small></a>
+      <a class="choice" href="./?play"><span class="emo" aria-hidden="true">🌐</span><b>Play in the browser</b><small>Right now, nothing to install</small></a>
+    </div>
+    <div data-for="apple" hidden>
+      <h2>Get WeKids on this iPhone or iPad</h2>
+      <a class="choice choice--main" href="./?play"><span class="emo" aria-hidden="true">▶️</span><b>Play now in Safari</b><small>Right now, nothing to install</small></a>
+      <div class="choice choice--note"><span class="emo" aria-hidden="true">📲</span><b>Keep it on your Home Screen</b><small>In Safari, tap Share, then “Add to Home Screen”. It opens full screen and works offline.</small></div>
+    </div>
+    <div data-for="computer" hidden>
+      <h2>Get WeKids on this computer</h2>
+      <a class="choice choice--main" href="./?play"><span class="emo" aria-hidden="true">▶️</span><b>Play in the browser</b><small>Right now, nothing to install</small></a>
+      <button class="choice" type="button" data-install hidden><span class="emo" aria-hidden="true">💻</span><b>Install WeKids</b><small>Its own window and icon, and it works offline</small></button>
+      <a class="choice" href="get.html" data-phone><span class="emo" aria-hidden="true">📱</span><b>Put it on a phone or tablet</b><small>The Android app, iPhone and iPad</small></a>
+    </div>
+    <div data-for="tv" hidden>
+      <h2>Get WeKids on this screen</h2>
+      <a class="choice choice--main" href="./?play"><span class="emo" aria-hidden="true">▶️</span><b>Play in the browser</b><small>The remote's arrows and OK work everywhere</small></a>
+      <a class="choice" href="get.html"><span class="emo" aria-hidden="true">📱</span><b>Put it on a phone or tablet</b><small>The Android app, iPhone and iPad</small></a>
+    </div>
+    <p class="chooser-more"><a href="get.html">All the ways to get WeKids</a></p>
+  </div>
+</dialog>
 </body>
 </html>

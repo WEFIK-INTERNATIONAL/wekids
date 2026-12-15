@@ -7655,11 +7655,16 @@ el('wiggleToggle').addEventListener('change', (e) => {
    that sounds most like a person. */
 function renderSoundSettings() {
   const sel = el('voiceSelect');
-  const voices = englishVoices().sort((a, b) => voiceScore(b) - voiceScore(a));
+  const voices = englishVoices().filter((v) => voiceScore(v) > -100).sort((a, b) => voiceScore(b) - voiceScore(a));
   el('voiceRow').classList.toggle('is-hidden', !voices.length);
-  el('voiceTry').classList.toggle('is-hidden', !voices.length);
+  el('voiceNote').classList.toggle('is-hidden', !voices.length);
+  /* The five best, and the one already chosen. Edge on Windows lists
+     dozens of online voices; a list that long is no choice at all. */
+  const shown = voices.slice(0, 5);
+  const mine = voices.find((v) => v.name === pref(VOICE_PREF));
+  if (mine && !shown.includes(mine)) shown.push(mine);
   const auto = new Option(`Best on this device${pickVoice() ? ` (${pickVoice().name})` : ''}`, '');
-  sel.replaceChildren(auto, ...voices.filter((v) => voiceScore(v) > -100).map((v) => new Option(`${v.name}${FINE_VOICES.test(v.name) ? ' ★' : ''}`, v.name)));
+  sel.replaceChildren(auto, ...shown.map((v) => new Option(`${v.name}${FINE_VOICES.test(v.name) ? ' ★' : ''}`, v.name)));
   sel.value = pref(VOICE_PREF) || '';
   if (sel.value !== (pref(VOICE_PREF) || '')) sel.value = '';
   el('hapticRow').classList.toggle('is-hidden', !canBuzz);

@@ -8,6 +8,9 @@
      "Force enable zoom" setting overrides it for anyone who needs it. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#F4F7FA">
+<!-- First, before anything else loads: is this someone new to meet on the
+     welcome page? (first.js says who goes straight in.) -->
+<script src="first.js"></script>
 <meta name="color-scheme" content="light">
 <meta name="description" content="WeKids is a learning garden for children aged 3–9: first words in English, বাংলা, Español, Français and العربية, plus maths, reading, science, puzzles, stories, drawing and music, a short daily adventure that ends off the screen, and a progress report for grown-ups. No ads, no accounts, and it works offline. A WEFIK product.">
 <meta name="author" content="WEFIK">
@@ -605,15 +608,12 @@
 
     <!-- Which voice reads to the child, a haptic tick, menu music. -->
     <h3 class="panel-sub">Sound and touch</h3>
-    <label class="voice-row voice-row--select" id="voiceRow">
-      <span>Voice</span>
+    <div class="voice-row voice-row--select" id="voiceRow">
+      <label for="voiceSelect">Voice</label>
       <select id="voiceSelect"></select>
-    </label>
-    <button class="soft-btn" id="voiceTry"><span aria-hidden="true">▶</span> Hear this voice</button>
-    <p class="panel-note">
-      ★ marks the most natural voices this device has. More can be added in the
-      device's own speech or accessibility settings.
-    </p>
+      <button class="voice-try" id="voiceTry" aria-label="Hear this voice"><span aria-hidden="true">▶</span></button>
+    </div>
+    <p class="panel-note" id="voiceNote">★ the most natural. Pip picks the best one on its own.</p>
     <label class="voice-row" id="hapticRow">
       <input type="checkbox" id="hapticToggle">
       <span>Gentle vibration on answers and stickers</span>

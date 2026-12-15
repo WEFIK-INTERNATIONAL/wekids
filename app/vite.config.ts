@@ -73,6 +73,7 @@ export default defineConfig({
       injectManifest: {
         globPatterns: [
           'index.html',
+          'first.js',
           'assets/*.{js,css}',
           /* The scripts the app writes in. latin-ext, Vietnamese and the rest stay
              on the server and come only if a page ever needs them. */

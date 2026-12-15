@@ -76,6 +76,20 @@ test.describe('Voices', () => {
     expect(await page.evaluate(() => localStorage.getItem('wekids-voice-name'))).toBe('Samantha');
   });
 
+  test('the voice list stays short on a device with dozens of voices', async ({ page }) => {
+    await page.addInitScript(() => {
+      const voices = Array.from({ length: 40 }, (_, i) => ({ name: `Microsoft Voice ${i} Online (Natural) - English`, lang: i % 2 ? 'en-GB' : 'en-US', localService: false, voiceURI: `v${i}`, default: !i }));
+      speechSynthesis.getVoices = () => voices;
+    });
+    await seed(page);
+    await page.goto('/');
+    await page.waitForFunction(() => typeof openParent === 'function');
+    await page.evaluate(() => openParent());
+    const options = await page.locator('#voiceSelect option').count();
+    expect(options, 'best on this device, and five more').toBeLessThanOrEqual(6);
+    await expect(page.locator('#voiceTry')).toBeVisible();
+  });
+
   test('speech is paced for the child’s age', async ({ page }) => {
     await fakeVoices(page);
     await seed(page, { board: { muted: false }, journey: { age: 'big' } });

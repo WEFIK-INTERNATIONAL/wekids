@@ -4,6 +4,7 @@
      npm run brand                 icons, favicons, Apple icon, og.png
      npm run brand -- shots URL    the install-sheet screenshots, taken
                                    from a running build (npm run preview)
+     npm run brand -- tour URL     the welcome page's phone tour frames
      npm run brand -- splash       the iPhone and iPad launch images, and
                                    their <link> tags in index.html
 
@@ -145,6 +146,59 @@ async function shots(browser, base) {
   }
 }
 
+/* The welcome page's phone tour: the real app at phone size, played
+   through — the home screen, a sum, the cheer for the right answer,
+   the Journey, the friends — and where each tap lands, as a share of
+   the screen, for the finger the page draws over it. */
+async function tour(browser, base) {
+  const ctx = await browser.newContext({
+    viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block',
+  });
+  await ctx.addInitScript(() => {
+    localStorage.setItem('wekids-v1', JSON.stringify({ langs: ['en', 'bn', 'es', 'fr', 'ar'], lang: 'en', chosen: true, stars: 46, muted: true }));
+    const day = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
+    localStorage.setItem('wekids-journey', JSON.stringify({
+      age: 'explorer', days: [day(5), day(3), day(2), day(1), day(0)], egg: 17,
+      map: { at: 8, stars: { 0: 3, 1: 3, 2: 2, 3: 3, 4: 3, 5: 2, 6: 3, 7: 2 } },
+      friends: { bunny: day(2), panda: day(1), dolphin: day(0), owl: day(0) },
+    }));
+  });
+  const tab = await ctx.newPage();
+  await tab.goto(new URL('/', base).href, { waitUntil: 'networkidle' });
+  await tab.evaluate(() => document.fonts.ready);
+  await tab.waitForTimeout(1200);
+  const at = (sel) => tab.evaluate((s) => {
+    const r = (typeof s === 'string' ? document.querySelector(s) : null).getBoundingClientRect();
+    return [Math.round(((r.left + r.width / 2) / innerWidth) * 1000) / 10, Math.round(((r.top + r.height / 2) / innerHeight) * 1000) / 10];
+  }, sel);
+  const snap = async (name) => {
+    await tab.screenshot({ path: join(root, `icons/tour-${name}.jpg`), type: 'jpeg', quality: 80 });
+    console.log(`  icons/tour-${name}.jpg`);
+  };
+  const taps = {};
+  await snap('1-home');
+  taps.home = await at('.home-card[data-screen="maths"]');
+  await tab.evaluate(() => navigate({ screen: 'maths', sub: 'add' }));
+  await tab.waitForTimeout(1500);
+  await snap('2-game');
+  taps.game = await tab.evaluate(() => {
+    const b = [...document.querySelectorAll('.act-choice')].find((x) => x.choice && x.choice.ok);
+    const r = b.getBoundingClientRect();
+    return [Math.round(((r.left + r.width / 2) / innerWidth) * 1000) / 10, Math.round(((r.top + r.height / 2) / innerHeight) * 1000) / 10];
+  });
+  await tab.evaluate(() => [...document.querySelectorAll('.act-choice')].find((x) => x.choice && x.choice.ok).click());
+  await tab.waitForTimeout(450);
+  await snap('3-cheer');
+  await tab.evaluate(() => navigate({ screen: 'map' }));
+  await tab.waitForTimeout(1200);
+  await snap('4-journey');
+  await tab.evaluate(() => navigate({ screen: 'friends' }));
+  await tab.waitForTimeout(1200);
+  await snap('5-friends');
+  console.log(`  taps: ${JSON.stringify(taps)}`);
+  await ctx.close();
+}
+
 /* What an installed WeKids shows while it starts on an iPhone or iPad.
    Android draws its own from the manifest (name, icon, background
    colour); iOS shows a blank white screen unless it is handed an image
@@ -192,6 +246,9 @@ const browser = await chromium.launch();
 try {
   if (process.argv[2] === 'splash') {
     await splash(browser);
+  } else if (process.argv[2] === 'tour') {
+    if (!process.argv[3]) throw new Error('usage: npm run brand -- tour http://localhost:4181');
+    await tour(browser, process.argv[3]);
   } else if (process.argv[2] === 'shots') {
     const base = process.argv[3];
     if (!base) throw new Error('usage: npm run brand -- shots http://localhost:4181');
