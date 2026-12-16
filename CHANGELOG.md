@@ -4,9 +4,14 @@ All notable changes to WeKids. Versions follow [Semantic Versioning](https://sem
 
 ## 2.4.0 — 2026-12-15
 
-**Pip talks like a person, and only when it helps.**
+**The Android app opens, and Pip talks like a person, only when it helps.**
 
 ### Fixed
+- **The Android app closed the moment it opened** (1.0 to 2.2). After handing off to Chrome,
+  androidbrowserhelper 2.8 switches its `ManageDataLauncherActivity` on or off; the app never
+  declared that activity, so Android threw and the app died. It is declared now (also as the app's
+  "Manage storage" page) and `enableSiteSettingsShortcut` is on, so Bubblewrap keeps it. Found and
+  checked on an Android 15 emulator with Chrome. App 2.4.0, version code 4.
 - **Vibration you can feel.** Pulses were 6–22 ms, below what most phone motors can turn into a
   buzz. Now one meaning each, 25–160 ms: a double pulse for a right answer, one soft bump for a
   wrong one, a flourish for a finished game, a sparkle for a sticker, the biggest for the egg, a

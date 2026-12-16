@@ -46,7 +46,7 @@ def twaManifest = [
     // The fallback strategy for when Trusted Web Activity is not available. Possible values are
     // 'customtabs' and 'webview'.
     fallbackType: 'customtabs',
-    enableSiteSettingsShortcut: 'false',
+    enableSiteSettingsShortcut: 'true',
     orientation: 'default',
 ]
 
@@ -67,8 +67,8 @@ android {
         applicationId "com.wefik.wekids"
         minSdkVersion 24
         targetSdkVersion 36
-        versionCode 3
-        versionName "2.2.0"
+        versionCode 4
+        versionName "2.4.0"
 
         // The name for the application
         resValue "string", "appName", twaManifest.name

@@ -8,7 +8,7 @@ app updates with it.
 | | |
 |---|---|
 | Package | `com.wefik.wekids` |
-| Version | 2.2.0 (version code 3) |
+| Version | 2.4.0 (version code 4) |
 | Min / target SDK | 24 / 36 |
 | Generated with | Bubblewrap 1.28 (`twa-manifest.json` is its config) |
 | Library | `com.google.androidbrowserhelper:androidbrowserhelper:2.8.0` |
@@ -96,8 +96,8 @@ shortcuts).
    (`npm run android:assetlinks`), or the app opens with an address bar.
 4. Publish it:
    ```bash
-   gh release create android-v2.2.0 android/dist/wekids.apk android/dist/wekids.apk.sha256 \
-     --title "WeKids for Android 2.2.0" --notes "Download page: https://wekids.wefik.in/get.html"
+   gh release create android-v2.4.0 android/dist/wekids.apk android/dist/wekids.apk.sha256 \
+     --title "WeKids for Android 2.4.0" --notes "Download page: https://wekids.wefik.in/get.html"
    ```
 5. In `get.html`, point the download link at the new tag and update the version, size and
    SHA-256. Push; the site deploys from `main`.
